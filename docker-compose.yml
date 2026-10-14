@@ -1,0 +1,31 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=zelah8_db
+      - POSTGRES_USER=zelah8_user
+      - POSTGRES_PASSWORD=senha_secreta
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      - DB_HOST=db
+      - DB_NAME=zelah8_db
+      - DB_USER=zelah8_user
+      - DB_PASSWORD=senha_secreta
+
+volumes:
+  postgres_data:
