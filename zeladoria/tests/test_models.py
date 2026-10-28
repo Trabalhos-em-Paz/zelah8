@@ -2,7 +2,7 @@
 Testes de unidade dos modelos (T03 - DER) do ZelaH8.
 
 Executar com:
-    docker compose exec web python manage.py test zeladoria -v 2
+    docker compose exec web python manage.py test zeladoria.tests.test_models -v 2
 
 Cada classe corresponde a um grupo de casos do Plano de Testes (Lab 05).
 Os IDs CT-Mxx no docstring de cada teste fazem a rastreabilidade
@@ -16,7 +16,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import ProtectedError
 from django.test import TestCase
 
-from .models import (
+from zeladoria.models import (
     AlertaFaltaMaterial,
     Apartamento,
     ConsumoMaterial,

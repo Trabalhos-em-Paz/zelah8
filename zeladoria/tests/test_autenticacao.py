@@ -1,0 +1,162 @@
+"""
+Testes de integração de autenticação e cadastro (T04, T05, T10).
+
+    docker compose exec web python manage.py test zeladoria.tests.test_autenticacao -v 2
+"""
+from django.urls import reverse
+
+from zeladoria.models import Usuario
+
+from .base import SENHA, CenarioTestCase
+
+
+class LoginTests(CenarioTestCase):
+    def test_login_valido_morador_vai_para_minhas_os(self):
+        """CT-A01 (RF17, RNF04): morador entra e cai na tela Minhas OS."""
+        resp = self.client.post(reverse("login"), {"username": "ana@ga.ita.br", "password": SENHA}, follow=True)
+        self.assertRedirects(resp, reverse("minhas_os"))
+        self.assertEqual(int(self.client.session["_auth_user_id"]), self.ana.pk)
+
+    def test_login_valido_coordenacao_vai_para_inicio(self):
+        """CT-A02 (RF17): coordenação entra e cai na página inicial com acesso aos cadastros."""
+        resp = self.client.post(reverse("login"), {"username": "ivonete@ga.ita.br", "password": SENHA}, follow=True)
+        self.assertRedirects(resp, reverse("inicio"))
+        self.assertContains(resp, reverse("admin:index"))
+
+    def test_email_nao_diferencia_maiusculas(self):
+        """CT-A03 (RNF04): o e-mail é aceito com letras maiúsculas."""
+        resp = self.client.post(reverse("login"), {"username": "ANA@GA.ITA.BR", "password": SENHA})
+        self.assertEqual(resp.status_code, 302)
+
+    def test_senha_errada_e_email_inexistente_tem_a_mesma_mensagem(self):
+        """CT-A04 (RNF04): a mensagem de erro não revela se o e-mail existe."""
+        r1 = self.client.post(reverse("login"), {"username": "ana@ga.ita.br", "password": "errada"})
+        r2 = self.client.post(reverse("login"), {"username": "ninguem@ga.ita.br", "password": "errada"})
+        for resp in (r1, r2):
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "E-mail ou senha incorretos.")
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_usuario_desativado_nao_entra(self):
+        """CT-A05 (RNF04): conta desativada pela coordenação não consegue entrar."""
+        self.ana.ativo = False
+        self.ana.save()
+        resp = self.client.post(reverse("login"), {"username": "ana@ga.ita.br", "password": SENHA})
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotIn("_auth_user_id", self.client.session)
+
+    def test_paginas_internas_exigem_login(self):
+        """CT-A06 (RNF04): sem login, páginas internas redirecionam para o login."""
+        for nome, args in [("inicio", []), ("minhas_os", []), ("abrir_os", []), ("detalhe_os", ["H8-AAAAAA"])]:
+            with self.subTest(pagina=nome):
+                url = reverse(nome, args=args)
+                resp = self.client.get(url)
+                self.assertRedirects(resp, f"{reverse('login')}?next={url}", fetch_redirect_response=False)
+
+    def test_logout_encerra_a_sessao(self):
+        """CT-A07 (RNF04): após sair, a página interna volta a exigir login."""
+        self.entrar(self.ana)
+        self.client.post(reverse("logout"))
+        resp = self.client.get(reverse("minhas_os"))
+        self.assertEqual(resp.status_code, 302)
+
+    def test_senha_guardada_em_hash(self):
+        """CT-A08 (RNF04): a senha não é gravada em texto puro."""
+        self.assertNotEqual(self.ana.password, SENHA)
+        self.assertTrue(self.ana.check_password(SENHA))
+
+
+class CadastroMoradorTests(CenarioTestCase):
+    def dados(self, **extra):
+        d = {
+            "nome": "Daniela Reis",
+            "email": "daniela@ga.ita.br",
+            "apartamento": self.ap_a101.pk,
+            "password1": SENHA,
+            "password2": SENHA,
+        }
+        d.update(extra)
+        return d
+
+    def test_cadastro_cria_morador_e_entra(self):
+        """CT-A09 (RF17): cadastro cria conta de MORADOR vinculada ao apartamento e já entra."""
+        resp = self.client.post(reverse("cadastro"), self.dados(), follow=True)
+        self.assertRedirects(resp, reverse("minhas_os"))
+        nova = Usuario.objects.get(email="daniela@ga.ita.br")
+        self.assertEqual(nova.perfil, Usuario.MORADOR)
+        self.assertEqual(nova.apartamento, self.ap_a101)
+
+    def test_cadastro_nao_permite_escolher_perfil(self):
+        """CT-A10 (RNF05): enviar perfil=COORDENACAO no formulário não eleva o acesso."""
+        self.client.post(reverse("cadastro"), self.dados(perfil="COORDENACAO"))
+        self.assertEqual(Usuario.objects.get(email="daniela@ga.ita.br").perfil, Usuario.MORADOR)
+
+    def test_email_repetido_e_recusado(self):
+        """CT-A11 (RF17): e-mail já cadastrado (mesmo com maiúsculas) é recusado."""
+        resp = self.client.post(reverse("cadastro"), self.dados(email="ANA@ga.ita.br"))
+        self.assertContains(resp, "Já existe uma conta com este e-mail.")
+
+    def test_apartamento_obrigatorio(self):
+        """CT-A12 (RF17, RF01): morador precisa escolher um apartamento existente."""
+        resp = self.client.post(reverse("cadastro"), self.dados(apartamento=""))
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
+    def test_senha_fraca_e_recusada(self):
+        """CT-A13 (RNF04): senha curta ou só numérica é recusada."""
+        resp = self.client.post(reverse("cadastro"), self.dados(password1="123", password2="123"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
+
+class AdminAcessoTests(CenarioTestCase):
+    def test_coordenacao_acessa_cadastros(self):
+        """CT-A14 (RF17): coordenação acessa os cadastros do Admin."""
+        self.entrar(self.ivonete)
+        for url in ["admin:index", "admin:zeladoria_apartamento_changelist",
+                    "admin:zeladoria_usuario_changelist", "admin:zeladoria_material_changelist",
+                    "admin:zeladoria_ordemservico_changelist"]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(reverse(url)).status_code, 200)
+
+    def test_morador_e_zelador_nao_acessam_admin(self):
+        """CT-A15 (RNF05): morador e zelador são barrados no Admin."""
+        for usuario in (self.ana, self.ze):
+            with self.subTest(perfil=usuario.perfil):
+                self.client.force_login(usuario)
+                resp = self.client.get(reverse("admin:zeladoria_usuario_changelist"))
+                self.assertEqual(resp.status_code, 302)
+                self.assertIn(reverse("admin:login"), resp.url)
+
+    def test_admin_exige_apartamento_para_morador(self):
+        """CT-A16 (RF17): no Admin, morador sem apartamento não é salvo."""
+        self.entrar(self.ivonete)
+        resp = self.client.post(reverse("admin:zeladoria_usuario_add"), {
+            "nome": "Eva", "email": "eva@ga.ita.br", "perfil": "MORADOR",
+            "password1": SENHA, "password2": SENHA,
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Usuario.objects.filter(email="eva@ga.ita.br").exists())
+
+    def test_admin_cria_os_com_protocolo_e_historico(self):
+        """CT-A17 (RF02, RF07): OS criada pela coordenação recebe protocolo e histórico; mudar status registra autor."""
+        self.entrar(self.ivonete)
+        campos = {
+            "apartamento": self.ap_a101.pk, "solicitante": self.ana.pk, "origem": "PRESENCIAL",
+            "categoria": "ELETRICA", "prioridade": "ALTA", "status": "RECEBIDO",
+            "descricao": "Disjuntor desarmando", "disponibilidade": "Manhã",
+            "historicos-TOTAL_FORMS": 0, "historicos-INITIAL_FORMS": 0,
+        }
+        self.client.post(reverse("admin:zeladoria_ordemservico_add"), campos)
+        from zeladoria.models import OrdemServico
+        os_ = OrdemServico.objects.get()
+        self.assertTrue(os_.protocolo.startswith("H8-"))
+        self.assertEqual(os_.historicos.count(), 1)
+
+        campos.update(status="AGUARDANDO_ANALISE", **{"historicos-TOTAL_FORMS": 1, "historicos-INITIAL_FORMS": 1,
+                                                      "historicos-0-id": os_.historicos.get().pk,
+                                                      "historicos-0-ordem_servico": os_.pk})
+        self.client.post(reverse("admin:zeladoria_ordemservico_change", args=[os_.pk]), campos)
+        ultimo = os_.historicos.order_by("-id").first()
+        self.assertEqual((ultimo.status_anterior, ultimo.status_novo), ("RECEBIDO", "AGUARDANDO_ANALISE"))
+        self.assertEqual(ultimo.alterado_por, self.ivonete)
