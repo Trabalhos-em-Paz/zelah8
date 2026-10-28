@@ -1,0 +1,9 @@
+{% extends "zeladoria/base.html" %}
+{% block titulo %}Página não encontrada{% endblock %}
+{% block conteudo %}
+<div class="estreito painel vazio">
+  <h1>Página não encontrada</h1>
+  <p>Confira o endereço ou volte ao início.</p>
+  <a class="botao" href="{% url 'inicio' %}">Voltar ao início</a>
+</div>
+{% endblock %}

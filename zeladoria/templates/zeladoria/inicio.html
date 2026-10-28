@@ -1,12 +1,22 @@
 {% extends "zeladoria/base.html" %}
 {% block titulo %}Início{% endblock %}
 {% block conteudo %}
-<h1>Olá, {{ user.get_short_name }}</h1>
-{% if user.eh_coordenacao %}
-  <p><a href="{% url 'admin:index' %}">Cadastros (Admin)</a></p>
-{% elif user.eh_zelador %}
-  <p>A lista de OS atribuídas a você chega na T16.</p>
-{% else %}
-  <p>Apartamento: {{ user.apartamento|default:"não vinculado" }}</p>
-{% endif %}
+<div class="pilha">
+  <h1>Olá, {{ user.get_short_name }}</h1>
+  {% if user.eh_coordenacao %}
+    <div class="painel">
+      <h2>Cadastros</h2>
+      <p class="secundario">Apartamentos, usuários e materiais ficam no Admin.</p>
+      <a class="botao" href="{% url 'admin:index' %}">Abrir cadastros</a>
+    </div>
+  {% elif user.eh_zelador %}
+    <div class="painel vazio">
+      <p>A lista das OS atribuídas a você ainda não está disponível.</p>
+    </div>
+  {% else %}
+    <div class="painel">
+      <p class="secundario">Apartamento {{ user.apartamento|default:"não vinculado" }}</p>
+    </div>
+  {% endif %}
+</div>
 {% endblock %}

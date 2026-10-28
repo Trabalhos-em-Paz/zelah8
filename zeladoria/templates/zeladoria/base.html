@@ -1,26 +1,46 @@
-<!DOCTYPE html>
+{% load static %}<!DOCTYPE html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}ZelaH8{% endblock %} · ZelaH8</title>
+  <meta name="theme-color" content="#1c2733">
+  <title>{% block titulo %}ZelaH8{% endblock %} | ZelaH8</title>
+  <link rel="stylesheet" href="{% static 'zeladoria/css/zelah8.css' %}">
 </head>
 <body>
-  <header>
-    <a href="{% url 'inicio' %}">ZelaH8</a>
-    {% if user.is_authenticated %}
-      <span>{{ user.get_short_name }} ({{ user.get_perfil_display }})</span>
-      <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button type="submit">Sair</button>
-      </form>
-    {% endif %}
+  <header class="topo">
+    <div class="topo__barra">
+      <a class="marca" href="{% url 'inicio' %}">ZelaH8</a>
+      {% if user.is_authenticated %}
+        {% with atual=request.resolver_match.url_name %}
+        <nav aria-label="Principal">
+          <ul class="nav">
+            <li><a href="{% url 'inicio' %}" {% if atual == 'inicio' %}aria-current="page"{% endif %}>Início</a></li>
+            {% if user.eh_coordenacao %}
+              <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
+            {% endif %}
+          </ul>
+        </nav>
+        {% endwith %}
+        <div class="sessao">
+          <span>{{ user.get_short_name }}, {{ user.get_perfil_display|lower }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="botao--discreto">Sair</button>
+          </form>
+        </div>
+      {% endif %}
+    </div>
   </header>
 
-  <main>
-    {% for message in messages %}
-      <p class="mensagem">{{ message }}</p>
-    {% endfor %}
+  <main class="conteudo">
+    {% if messages %}
+      <ul class="mensagens">
+        {% for message in messages %}
+          <li class="mensagem mensagem--{{ message.tags }}">{{ message }}</li>
+        {% endfor %}
+      </ul>
+    {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
 </body>
