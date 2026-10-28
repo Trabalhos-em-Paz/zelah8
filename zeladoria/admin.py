@@ -8,7 +8,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
 
-from .models import Apartamento, Material, Usuario
+from .models import Apartamento, HistoricoStatus, Material, OrdemServico, Usuario
+from .servicos import GeradorProtocolo
 
 admin.site.site_header = "ZelaH8 — Coordenação"
 admin.site.site_title = "ZelaH8"
@@ -100,3 +101,43 @@ class MaterialAdmin(admin.ModelAdmin):
     list_editable = ("em_falta",)
     search_fields = ("nome",)
     ordering = ("nome",)
+
+
+# ---------------------------------------------------------------------------
+# Ordens de serviço (T07): protocolo gerado automaticamente
+# ---------------------------------------------------------------------------
+class HistoricoStatusInline(admin.TabularInline):
+    model = HistoricoStatus
+    extra = 0
+    can_delete = False
+    fields = ("status_anterior", "status_novo", "alterado_por", "alterado_em")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(OrdemServico)
+class OrdemServicoAdmin(admin.ModelAdmin):
+    list_display = ("protocolo", "apartamento", "categoria", "prioridade", "status", "zelador", "aberta_em")
+    list_filter = ("status", "categoria", "prioridade", "apartamento__bloco")
+    search_fields = ("protocolo", "descricao", "apartamento__bloco", "apartamento__numero")
+    ordering = ("-aberta_em",)
+    readonly_fields = ("protocolo", "aberta_em")
+    inlines = (HistoricoStatusInline,)
+
+    def save_model(self, request, obj, form, change):
+        """Gera o protocolo na criação e registra no histórico toda mudança de status (RF07)."""
+        status_anterior = None
+        if change:
+            status_anterior = OrdemServico.objects.get(pk=obj.pk).status
+        else:
+            obj.protocolo = GeradorProtocolo.gerar()
+        super().save_model(request, obj, form, change)
+        if not change or status_anterior != obj.status:
+            HistoricoStatus.objects.create(
+                ordem_servico=obj,
+                alterado_por=request.user,
+                status_anterior=status_anterior,
+                status_novo=obj.status,
+            )

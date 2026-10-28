@@ -15,7 +15,10 @@
         {% with atual=request.resolver_match.url_name %}
         <nav aria-label="Principal">
           <ul class="nav">
-            <li><a href="{% url 'inicio' %}" {% if atual == 'inicio' %}aria-current="page"{% endif %}>Início</a></li>
+            {% if not user.eh_morador %}<li><a href="{% url 'inicio' %}" {% if atual == 'inicio' %}aria-current="page"{% endif %}>Início</a></li>{% endif %}
+            {% if user.eh_morador %}
+              <li><a href="{% url 'minhas_os' %}" {% if atual == 'minhas_os' %}aria-current="page"{% endif %}>Minhas OS</a></li>
+            {% endif %}
             {% if user.eh_coordenacao %}
               <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
             {% endif %}

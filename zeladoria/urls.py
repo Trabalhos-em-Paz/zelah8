@@ -16,4 +16,7 @@ urlpatterns = [
     ),
     path("sair/", auth_views.LogoutView.as_view(), name="logout"),
     path("cadastro/", views.cadastro, name="cadastro"),
+    # Acompanhamento das OS (T07)
+    path("minhas-os/", views.minhas_os, name="minhas_os"),
+    path("os/<str:protocolo>/", views.detalhe_os, name="detalhe_os"),
 ]

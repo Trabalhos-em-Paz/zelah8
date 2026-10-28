@@ -1,0 +1,26 @@
+{% extends "zeladoria/base.html" %}
+{% block titulo %}Minhas OS{% endblock %}
+{% block conteudo %}
+<div class="pilha">
+  <h1>Minhas OS</h1>
+  <p class="secundario">Apartamento {{ user.apartamento|default:"não vinculado" }}</p>
+
+  {% if ordens %}
+    <ul class="lista-os painel">
+      {% for os in ordens %}
+        <li>
+          <a href="{% url 'detalhe_os' os.protocolo %}">
+            <span class="lista-os__protocolo">{{ os.protocolo }}</span>
+            <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+            <span class="lista-os__resumo">{{ os.get_categoria_display }}, aberta em {{ os.aberta_em|date:"d/m/Y" }}: {{ os.descricao }}</span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="painel vazio">
+      <p>Você ainda não abriu nenhuma ordem de serviço.</p>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}
