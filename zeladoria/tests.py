@@ -37,20 +37,20 @@ class BaseModelTestCase(TestCase):
         cls.morador = Usuario.objects.create(
             nome="Morador Teste",
             email="morador@h8.ita.br",
-            senha_hash="x",
+            password="x",
             perfil="MORADOR",
             apartamento=cls.ap,
         )
         cls.zelador = Usuario.objects.create(
             nome="Zelador Teste",
             email="zelador@h8.ita.br",
-            senha_hash="x",
+            password="x",
             perfil="ZELADOR",
         )
         cls.coord = Usuario.objects.create(
             nome="Coordenação Teste",
             email="coord@h8.ita.br",
-            senha_hash="x",
+            password="x",
             perfil="COORDENACAO",
         )
         cls.material = Material.objects.create(nome="Lâmpada LED", unidade_medida="un")
@@ -110,12 +110,12 @@ class UsuarioTests(BaseModelTestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Usuario.objects.create(
-                    nome="Outro", email="morador@h8.ita.br", senha_hash="x", perfil="MORADOR"
+                    nome="Outro", email="morador@h8.ita.br", password="x", perfil="MORADOR"
                 )
 
     def test_perfil_invalido_rejeitado_na_validacao(self):
         """CT-M07: perfil fora do domínio é rejeitado pela validação do modelo."""
-        u = Usuario(nome="X", email="x@h8.ita.br", senha_hash="x", perfil="ADMIN")
+        u = Usuario(nome="X", email="x@h8.ita.br", password="x", perfil="ADMIN")
         with self.assertRaises(ValidationError):
             u.full_clean()
 
@@ -186,7 +186,7 @@ class OrdemServicoTests(BaseModelTestCase):
 
     def test_excluir_zelador_mantem_os(self):
         """CT-M15: excluir o zelador não apaga a OS (SET_NULL)."""
-        z = Usuario.objects.create(nome="Z2", email="z2@h8.ita.br", senha_hash="x", perfil="ZELADOR")
+        z = Usuario.objects.create(nome="Z2", email="z2@h8.ita.br", password="x", perfil="ZELADOR")
         os_ = self.nova_os(zelador=z)
         z.delete()
         os_.refresh_from_db()
@@ -300,5 +300,5 @@ class RestricoesBancoTests(BaseModelTestCase):
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Usuario.objects.create(
-                    nome="X", email="y@h8.ita.br", senha_hash="x", perfil="ADMIN"
+                    nome="X", email="y@h8.ita.br", password="x", perfil="ADMIN"
                 )

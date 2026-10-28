@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}ZelaH8{% endblock %} · ZelaH8</title>
+</head>
+<body>
+  <header>
+    <a href="{% url 'inicio' %}">ZelaH8</a>
+    {% if user.is_authenticated %}
+      <span>{{ user.get_short_name }} ({{ user.get_perfil_display }})</span>
+      <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit">Sair</button>
+      </form>
+    {% endif %}
+  </header>
+
+  <main>
+    {% for message in messages %}
+      <p class="mensagem">{{ message }}</p>
+    {% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</body>
+</html>
