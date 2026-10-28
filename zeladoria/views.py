@@ -4,9 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .autorizacao import perfil_requerido
-from .forms import CadastroMoradorForm
+from .forms import AberturaOSForm, CadastroMoradorForm
 from .models import OrdemServico, Usuario
-from .servicos import PoliticaAcesso
+from .servicos import OrdemServicoService, PoliticaAcesso
 
 
 @login_required
@@ -59,3 +59,23 @@ def detalhe_os(request, protocolo):
         for h in os_.historicos.order_by("alterado_em", "id")
     ]
     return render(request, "zeladoria/detalhe_os.html", {"os": os_, "historico": historico})
+
+
+
+# ---------------------------------------------------------------------------
+# Abertura de OS (T06 — RF01)
+# ---------------------------------------------------------------------------
+@perfil_requerido(Usuario.MORADOR)
+def abrir_os(request):
+    if request.user.apartamento_id is None:
+        messages.error(request, "Sua conta não está vinculada a um apartamento. Procure a coordenação.")
+        return redirect("minhas_os")
+    if request.method == "POST":
+        form = AberturaOSForm(request.POST)
+        if form.is_valid():
+            os_ = OrdemServicoService.abrir_os(form.cleaned_data, request.user)
+            messages.success(request, f"OS aberta. Guarde o protocolo {os_.protocolo} para acompanhar.")
+            return redirect("detalhe_os", protocolo=os_.protocolo)
+    else:
+        form = AberturaOSForm()
+    return render(request, "zeladoria/abrir_os.html", {"form": form})

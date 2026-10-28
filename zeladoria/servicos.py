@@ -4,7 +4,9 @@ do Relatório Descritivo (Lab 03).
 """
 import secrets
 
-from .models import OrdemServico, Usuario
+from django.db import transaction
+
+from .models import HistoricoStatus, OrdemServico, Usuario
 
 
 class GeradorProtocolo:
@@ -58,3 +60,41 @@ class PoliticaAcesso:
     @classmethod
     def pode_ver(cls, usuario, os_):
         return cls.os_visiveis_para(usuario).filter(pk=os_.pk).exists()
+
+
+class OrdemServicoService:
+    """Operações sobre a OS que envolvem mais de uma regra de negócio."""
+
+    STATUS_INICIAL = "RECEBIDO"
+    ORIGEM_WEB = "WEB"
+    # A prioridade é definida pela coordenação (RF06, incremento 2).
+    # Até lá, toda OS aberta pelo morador nasce com prioridade média.
+    PRIORIDADE_PADRAO = "MEDIA"
+
+    @classmethod
+    def abrir_os(cls, dados, solicitante):
+        """
+        Abre uma OS em nome do morador (RF01): gera o protocolo (RF02),
+        grava o status inicial e o primeiro registro do histórico (RF07).
+        """
+        if solicitante.apartamento_id is None:
+            raise ValueError("O morador precisa estar vinculado a um apartamento.")
+        with transaction.atomic():
+            os_ = OrdemServico.objects.create(
+                protocolo=GeradorProtocolo.gerar(),
+                apartamento=solicitante.apartamento,
+                solicitante=solicitante,
+                origem=cls.ORIGEM_WEB,
+                categoria=dados["categoria"],
+                prioridade=cls.PRIORIDADE_PADRAO,
+                status=cls.STATUS_INICIAL,
+                descricao=dados["descricao"],
+                disponibilidade=dados["disponibilidade"],
+            )
+            HistoricoStatus.objects.create(
+                ordem_servico=os_,
+                alterado_por=solicitante,
+                status_anterior=None,
+                status_novo=cls.STATUS_INICIAL,
+            )
+        return os_

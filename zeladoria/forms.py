@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
-from .models import Apartamento, Usuario
+from .models import Apartamento, OrdemServico, Usuario
 
 
 class LoginForm(AuthenticationForm):
@@ -49,3 +49,30 @@ class CadastroMoradorForm(BaseUserCreationForm):
         if commit:
             usuario.save()
         return usuario
+
+
+class AberturaOSForm(forms.Form):
+    """Abertura de OS pelo morador (RF01). O apartamento vem da conta."""
+
+    categoria = forms.ChoiceField(
+        label="Tipo de problema",
+        choices=[("", "Selecione")] + list(OrdemServico.CATEGORIA_CHOICES),
+    )
+    descricao = forms.CharField(
+        label="O que está acontecendo?",
+        min_length=10,
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 5, "placeholder": "Ex.: a tomada ao lado da cama parou de funcionar ontem à noite."}),
+        error_messages={"min_length": "Descreva o problema com pelo menos 10 caracteres."},
+    )
+    disponibilidade = forms.CharField(
+        label="Quando o zelador pode entrar no apartamento?",
+        max_length=120,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: seg a sex, depois das 18h"}),
+    )
+
+    def clean_descricao(self):
+        return self.cleaned_data["descricao"].strip()
+
+    def clean_disponibilidade(self):
+        return self.cleaned_data["disponibilidade"].strip()

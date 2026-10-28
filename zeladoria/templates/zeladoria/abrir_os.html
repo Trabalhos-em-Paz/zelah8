@@ -1,0 +1,15 @@
+{% extends "zeladoria/base.html" %}
+{% block titulo %}Abrir OS{% endblock %}
+{% block conteudo %}
+<div class="estreito pilha">
+  <div>
+    <h1>Abrir ordem de serviço</h1>
+    <p class="secundario">Apartamento {{ user.apartamento }}. Você recebe um protocolo para acompanhar.</p>
+  </div>
+  <form method="post" class="painel" novalidate>
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit" class="botao--largo">Abrir OS</button>
+  </form>
+</div>
+{% endblock %}
