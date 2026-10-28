@@ -3,6 +3,8 @@ Cadastros base pelo Django Admin (T05 — RF17).
 
 Acesso restrito ao perfil de coordenação (ver Usuario.is_staff).
 """
+import re
+
 from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
@@ -26,6 +28,14 @@ class ApartamentoAdmin(admin.ModelAdmin):
     search_fields = ("bloco", "numero")
     ordering = ("bloco", "numero")
     readonly_fields = ("restricao_atualizada_em",)
+
+    def get_search_results(self, request, queryset, search_term):
+        """Aceita a busca no formato exibido na tela: "D-201", "d201" ou "D 2"."""
+        achado = re.fullmatch(r"\s*([A-Za-z])\s*-?\s*(\d*)\s*", search_term or "")
+        if achado:
+            bloco, numero = achado.group(1).upper(), achado.group(2)
+            return queryset.filter(bloco=bloco, numero__startswith=numero), False
+        return super().get_search_results(request, queryset, search_term)
 
 
 # ---------------------------------------------------------------------------
@@ -77,6 +87,8 @@ class UsuarioAdmin(UserAdmin):
     ordering = ("nome",)
     filter_horizontal = ()
     readonly_fields = ("last_login",)
+    # Busca por bloco/número em vez de uma lista com mais de 200 apartamentos.
+    autocomplete_fields = ("apartamento",)
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -124,6 +136,7 @@ class OrdemServicoAdmin(admin.ModelAdmin):
     search_fields = ("protocolo", "descricao", "apartamento__bloco", "apartamento__numero")
     ordering = ("-aberta_em",)
     readonly_fields = ("protocolo", "aberta_em")
+    autocomplete_fields = ("apartamento",)
     inlines = (HistoricoStatusInline,)
 
     def save_model(self, request, obj, form, change):

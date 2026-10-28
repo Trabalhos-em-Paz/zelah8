@@ -19,8 +19,9 @@ class CenarioTestCase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.ap_a101 = Apartamento.objects.create(bloco="A", numero="101")
-        cls.ap_b202 = Apartamento.objects.create(bloco="B", numero="202")
+        # Apartamentos reais do H8, carregados pela migração 0004.
+        cls.ap_a101 = Apartamento.objects.get(bloco="A", numero="101")
+        cls.ap_b202 = Apartamento.objects.get(bloco="B", numero="202")
         cls.ana = Usuario.objects.create_user(
             "ana@ga.ita.br", SENHA, nome="Ana Souza", apartamento=cls.ap_a101
         )

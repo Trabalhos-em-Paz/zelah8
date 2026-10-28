@@ -1,9 +1,16 @@
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.validators import RegexValidator
 from django.db import models
 
 class Apartamento(models.Model):
-    bloco = models.CharField(max_length=10)
-    numero = models.CharField(max_length=10)
+    # Blocos do alojamento H8: A a I.
+    BLOCO_CHOICES = tuple((letra, f"Bloco {letra}") for letra in "ABCDEFGHI")
+
+    bloco = models.CharField(max_length=10, choices=BLOCO_CHOICES)
+    numero = models.CharField(
+        max_length=10,
+        validators=[RegexValidator(r"^\d{1,4}$", "Use só números (até 4 dígitos), ex.: 101.")],
+    )
     restricao_financeira = models.BooleanField(default=False)
     restricao_atualizada_em = models.DateTimeField(auto_now=True)
 
@@ -13,6 +20,11 @@ class Apartamento(models.Model):
 
     def __str__(self):
         return f"{self.bloco}-{self.numero}"
+
+    def clean(self):
+        # "0101" e "101" são o mesmo apartamento.
+        if self.numero and self.numero.strip().isdigit():
+            self.numero = str(int(self.numero.strip()))
 
 class UsuarioManager(BaseUserManager):
     """Criação de usuários com senha em hash (RF17, RNF04)."""

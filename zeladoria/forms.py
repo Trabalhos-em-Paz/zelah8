@@ -23,19 +23,44 @@ class LoginForm(AuthenticationForm):
 
 class CadastroMoradorForm(BaseUserCreationForm):
     """
-    Cadastro do próprio morador, vinculado a um apartamento já existente.
+    Cadastro do próprio morador (RF17). O morador escolhe o bloco e, em
+    seguida, o número entre os apartamentos daquele bloco cadastrados pela
+    coordenação. O servidor confere se o par (bloco, numero) existe.
     Zeladores e coordenação são cadastrados pela coordenação no Admin (T05).
     """
 
-    apartamento = forms.ModelChoiceField(
-        queryset=Apartamento.objects.order_by("bloco", "numero"),
-        empty_label="Selecione o seu apartamento",
+    bloco = forms.ChoiceField(label="Bloco")
+    numero = forms.CharField(
+        label="Número do apartamento",
+        widget=forms.Select(),
+        error_messages={"required": "Selecione o número do apartamento."},
     )
+
+    field_order = ["nome", "email", "bloco", "numero", "password1", "password2"]
 
     class Meta:
         model = Usuario
-        fields = ("nome", "email", "apartamento")
+        fields = ("nome", "email")
         labels = {"nome": "Nome completo", "email": "E-mail"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.apartamentos_por_bloco = {}
+        for bloco, numero in Apartamento.objects.values_list("bloco", "numero"):
+            self.apartamentos_por_bloco.setdefault(bloco, []).append(numero)
+        for numeros in self.apartamentos_por_bloco.values():
+            numeros.sort(key=lambda n: (len(n), n))
+
+        nomes = dict(Apartamento.BLOCO_CHOICES)
+        self.fields["bloco"].choices = [("", "Selecione o bloco")] + [
+            (b, nomes.get(b, f"Bloco {b}")) for b in sorted(self.apartamentos_por_bloco)
+        ]
+
+        # Sem JavaScript (ou após erro), a lista de números já vem do bloco enviado.
+        bloco_escolhido = self.data.get("bloco") if self.is_bound else None
+        numeros = self.apartamentos_por_bloco.get(bloco_escolhido, [])
+        vazio = "Selecione o número" if numeros else "Escolha o bloco primeiro"
+        self.fields["numero"].widget.choices = [("", vazio)] + [(n, n) for n in numeros]
 
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
@@ -43,9 +68,23 @@ class CadastroMoradorForm(BaseUserCreationForm):
             raise forms.ValidationError("Já existe uma conta com este e-mail.")
         return email
 
+    def clean(self):
+        dados = super().clean()
+        bloco, numero = dados.get("bloco"), dados.get("numero")
+        if bloco and numero:
+            try:
+                dados["apartamento"] = Apartamento.objects.get(bloco=bloco, numero=numero)
+            except Apartamento.DoesNotExist:
+                self.add_error(
+                    "numero",
+                    f"O apartamento {bloco}-{numero} não está cadastrado. Procure a coordenação.",
+                )
+        return dados
+
     def save(self, commit=True):
         usuario = super().save(commit=False)
         usuario.perfil = Usuario.MORADOR
+        usuario.apartamento = self.cleaned_data["apartamento"]
         if commit:
             usuario.save()
         return usuario

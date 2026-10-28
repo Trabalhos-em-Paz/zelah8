@@ -42,29 +42,45 @@ O sistema tem três perfis. Cada um vê só o que pode usar.
 | Perfil | Como recebe a conta | O que faz |
 |---|---|---|
 | Coordenação | `createsuperuser` ou criada por outra pessoa da coordenação no Admin | Cadastra apartamentos, usuários e materiais; vê e edita todas as OS |
-| Morador | Cria a própria conta em `/cadastro/` | Abre OS do seu apartamento e acompanha o andamento |
+| Morador | Cria a própria conta em `/cadastro/`, escolhendo bloco e número | Abre OS do seu apartamento e acompanha o andamento |
 | Zelador | Criada pela coordenação no Admin | Por enquanto só entra no sistema; a tela com as OS atribuídas vem na T16 |
 
 ### Primeiro uso (passo a passo)
 
 1. **Entre como coordenação** em http://localhost:8000/entrar/ com o usuário
    do `createsuperuser` e clique em **Cadastros** (ou acesse `/admin/`).
-2. **Cadastre os apartamentos** em *Apartamentos → Adicionar*, informando
-   bloco e número (ex.: bloco `A`, número `101`). O morador só consegue
-   criar conta se o apartamento dele já existir.
-3. **(Opcional) Cadastre zeladores** em *Usuários → Adicionar*, com perfil
+2. **(Opcional) Cadastre zeladores** em *Usuários → Adicionar*, com perfil
    *Zelador* e sem apartamento.
-4. Clique em **Sair** e acesse http://localhost:8000/cadastro/ para
-   **criar uma conta de morador**: nome, e-mail, apartamento e senha. Ao
-   concluir, você já entra logado.
-5. Em **Abrir OS**, escolha o tipo de problema, descreva o que está
+3. Clique em **Sair** e acesse http://localhost:8000/cadastro/ para
+   **criar uma conta de morador**: nome, e-mail, **bloco**, **número** do
+   apartamento e senha. A lista de números muda conforme o bloco escolhido
+   e só mostra apartamentos cadastrados. Ao concluir, você já entra logado.
+4. Em **Abrir OS**, escolha o tipo de problema, descreva o que está
    acontecendo e diga quando o zelador pode entrar no apartamento.
-6. Depois de enviar, aparece o **protocolo** da OS (ex.: `H8-XURCH9`) e o
+5. Depois de enviar, aparece o **protocolo** da OS (ex.: `H8-XURCH9`) e o
    status *Recebido*. Em **Minhas OS** ficam todas as suas solicitações,
    com o andamento de cada uma.
-7. De volta como coordenação, em *Ordens de serviço* no Admin, dá para
+6. De volta como coordenação, em *Ordens de serviço* no Admin, dá para
    ver todas as OS, filtrar por status, categoria e bloco, e mudar o status.
    Cada mudança aparece no andamento que o morador vê.
+
+### Apartamentos
+
+Os 233 apartamentos do H8 já vêm cadastrados pela migração
+`0004_carga_apartamentos_h8` (roda no `migrate`):
+
+| Bloco | Apartamentos |
+|---|---|
+| A | 101 a 142 |
+| B | 201 a 241 |
+| C | 301 a 330 |
+| D, E | 101 a 108 e 201 a 208 |
+| F, G | 101 a 108, 201 a 208 e 301 a 308 |
+| H, I | 101 a 110 e 201 a 210 |
+
+Apartamento novo ou corrigido é cadastrado pela coordenação no Admin, em
+*Apartamentos*; ele aparece automaticamente no cadastro de morador. No
+Admin, a busca aceita o formato da tela, por exemplo `D-201` ou `D-2`.
 
 ### Páginas
 

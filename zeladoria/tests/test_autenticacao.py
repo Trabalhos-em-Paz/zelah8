@@ -5,7 +5,7 @@ Testes de integração de autenticação e cadastro (T04, T05, T10).
 """
 from django.urls import reverse
 
-from zeladoria.models import Usuario
+from zeladoria.models import Apartamento, Usuario
 
 from .base import SENHA, CenarioTestCase
 
@@ -71,7 +71,8 @@ class CadastroMoradorTests(CenarioTestCase):
         d = {
             "nome": "Daniela Reis",
             "email": "daniela@ga.ita.br",
-            "apartamento": self.ap_a101.pk,
+            "bloco": "A",
+            "numero": "101",
             "password1": SENHA,
             "password2": SENHA,
         }
@@ -79,7 +80,7 @@ class CadastroMoradorTests(CenarioTestCase):
         return d
 
     def test_cadastro_cria_morador_e_entra(self):
-        """CT-A09 (RF17): cadastro cria conta de MORADOR vinculada ao apartamento e já entra."""
+        """CT-A09 (RF17): cadastro cria conta de MORADOR vinculada ao apartamento escolhido e já entra."""
         resp = self.client.post(reverse("cadastro"), self.dados(), follow=True)
         self.assertRedirects(resp, reverse("minhas_os"))
         nova = Usuario.objects.get(email="daniela@ga.ita.br")
@@ -96,11 +97,42 @@ class CadastroMoradorTests(CenarioTestCase):
         resp = self.client.post(reverse("cadastro"), self.dados(email="ANA@ga.ita.br"))
         self.assertContains(resp, "Já existe uma conta com este e-mail.")
 
-    def test_apartamento_obrigatorio(self):
-        """CT-A12 (RF17, RF01): morador precisa escolher um apartamento existente."""
-        resp = self.client.post(reverse("cadastro"), self.dados(apartamento=""))
-        self.assertEqual(resp.status_code, 200)
+    def test_bloco_e_numero_obrigatorios(self):
+        """CT-A12 (RF17, RF01): sem bloco ou sem número, a conta não é criada."""
+        for campo in ("bloco", "numero"):
+            with self.subTest(campo=campo):
+                resp = self.client.post(reverse("cadastro"), self.dados(**{campo: ""}))
+                self.assertTrue(resp.context["form"].has_error(campo))
         self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
+    def test_apartamento_nao_cadastrado_e_recusado(self):
+        """CT-A18 (RF17): par (bloco, número) que não existe é recusado e nada é criado."""
+        total = Apartamento.objects.count()
+        for bloco, numero in (("A", "143"), ("B", "101"), ("C", "331"), ("D", "109")):
+            with self.subTest(apartamento=f"{bloco}-{numero}"):
+                resp = self.client.post(reverse("cadastro"), self.dados(bloco=bloco, numero=numero))
+                self.assertTrue(resp.context["form"].has_error("numero"))
+        self.assertEqual(Apartamento.objects.count(), total)
+        self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
+    def test_bloco_sem_apartamentos_e_recusado(self):
+        """CT-A20 (RF17): bloco fora da lista (ex.: J) é recusado."""
+        for bloco in ("J", "a", "AA"):
+            with self.subTest(bloco=bloco):
+                resp = self.client.post(reverse("cadastro"), self.dados(bloco=bloco))
+                self.assertTrue(resp.context["form"].has_error("bloco"))
+
+    def test_numeros_oferecidos_conforme_o_bloco(self):
+        """CT-A21 (RF17, RNF02): a lista de números depende do bloco escolhido."""
+        resp = self.client.get(reverse("cadastro"))
+        por_bloco = resp.context["form"].apartamentos_por_bloco
+        self.assertEqual(sorted(por_bloco), list("ABCDEFGHI"))
+        self.assertEqual(por_bloco["D"], [str(n) for n in [*range(101, 109), *range(201, 209)]])
+        self.assertContains(resp, 'id="apartamentos-por-bloco"')
+        # Sem JavaScript: ao reenviar com erro, a lista vem só com os números do bloco.
+        resp = self.client.post(reverse("cadastro"), self.dados(bloco="C", numero=""))
+        opcoes = [v for v, _ in resp.context["form"].fields["numero"].widget.choices if v]
+        self.assertEqual(opcoes, [str(n) for n in range(301, 331)])
 
     def test_senha_fraca_e_recusada(self):
         """CT-A13 (RNF04): senha curta ou só numérica é recusada."""
@@ -137,6 +169,15 @@ class AdminAcessoTests(CenarioTestCase):
         })
         self.assertEqual(resp.status_code, 200)
         self.assertFalse(Usuario.objects.filter(email="eva@ga.ita.br").exists())
+
+    def test_admin_busca_apartamento_como_aparece_na_tela(self):
+        """CT-A22 (RF17, RNF02): no Admin, "D-2" encontra os apartamentos D-201 a D-208."""
+        self.entrar(self.ivonete)
+        resp = self.client.get(reverse("admin:autocomplete"), {
+            "app_label": "zeladoria", "model_name": "usuario", "field_name": "apartamento", "term": "D-2",
+        })
+        textos = [r["text"] for r in resp.json()["results"]]
+        self.assertEqual(textos, [f"D-{n}" for n in range(201, 209)])
 
     def test_admin_cria_os_com_protocolo_e_historico(self):
         """CT-A17 (RF02, RF07): OS criada pela coordenação recebe protocolo e histórico; mudar status registra autor."""

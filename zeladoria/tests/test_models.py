@@ -33,7 +33,7 @@ class BaseModelTestCase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.ap = Apartamento.objects.create(bloco="A", numero="101")
+        cls.ap = Apartamento.objects.get(bloco="A", numero="101")  # carregado pela migração 0004
         cls.morador = Usuario.objects.create(
             nome="Morador Teste",
             email="morador@h8.ita.br",
@@ -83,12 +83,33 @@ class ApartamentoTests(BaseModelTestCase):
 
     def test_mesmo_numero_em_blocos_diferentes(self):
         """CT-M02: o mesmo número em blocos diferentes é permitido."""
-        Apartamento.objects.create(bloco="B", numero="101")
-        self.assertEqual(Apartamento.objects.filter(numero="101").count(), 2)
+        # Na carga do H8, o 101 existe nos blocos A, D, E, F, G, H e I.
+        blocos = sorted(Apartamento.objects.filter(numero="101").values_list("bloco", flat=True))
+        self.assertEqual(blocos, list("ADEFGHI"))
 
     def test_restricao_financeira_padrao_falsa(self):
         """CT-M03: apartamento novo nasce sem restrição financeira."""
         self.assertFalse(self.ap.restricao_financeira)
+
+    def test_carga_dos_apartamentos_do_h8(self):
+        """CT-A19 (T20): a migração 0004 cadastra os 233 apartamentos do H8, nas faixas de cada bloco."""
+        esperado = {"A": 42, "B": 41, "C": 30, "D": 16, "E": 16, "F": 24, "G": 24, "H": 20, "I": 20}
+        for bloco, total in esperado.items():
+            with self.subTest(bloco=bloco):
+                self.assertEqual(Apartamento.objects.filter(bloco=bloco).count(), total)
+        self.assertEqual(Apartamento.objects.count(), 233)
+        for bloco, numero in (("A", "142"), ("B", "241"), ("C", "330"), ("F", "308"), ("I", "210")):
+            self.assertTrue(Apartamento.objects.filter(bloco=bloco, numero=numero).exists())
+        for bloco, numero in (("A", "143"), ("B", "200"), ("D", "301"), ("H", "111")):
+            self.assertFalse(Apartamento.objects.filter(bloco=bloco, numero=numero).exists())
+
+    def test_bloco_e_numero_validados(self):
+        """CT-M26: bloco fora de A a I ou número não numérico são recusados na validação."""
+        for bloco, numero in (("J", "101"), ("A", "10a"), ("A", "12345")):
+            with self.subTest(bloco=bloco, numero=numero):
+                with self.assertRaises(ValidationError):
+                    Apartamento(bloco=bloco, numero=numero).full_clean()
+        Apartamento(bloco="I", numero="9").full_clean()
 
     def test_str(self):
         """CT-M04: representação textual 'bloco-numero'."""

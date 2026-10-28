@@ -13,4 +13,26 @@
   </form>
   <p>Já tem conta? <a href="{% url 'login' %}">Entrar</a></p>
 </div>
+
+{{ form.apartamentos_por_bloco|json_script:"apartamentos-por-bloco" }}
+<script>
+  // Atualiza a lista de números conforme o bloco escolhido.
+  (function () {
+    var apartamentos = JSON.parse(document.getElementById("apartamentos-por-bloco").textContent);
+    var bloco = document.getElementById("id_bloco");
+    var numero = document.getElementById("id_numero");
+    function atualizar() {
+      var numeros = apartamentos[bloco.value] || [];
+      var atual = numero.value;
+      numero.innerHTML = "";
+      var vazio = new Option(numeros.length ? "Selecione o número" : "Escolha o bloco primeiro", "");
+      numero.add(vazio);
+      numeros.forEach(function (n) { numero.add(new Option(n, n)); });
+      numero.value = numeros.indexOf(atual) >= 0 ? atual : "";
+      numero.disabled = numeros.length === 0;
+    }
+    bloco.addEventListener("change", atualizar);
+    atualizar();
+  })();
+</script>
 {% endblock %}
