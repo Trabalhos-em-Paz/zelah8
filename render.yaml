@@ -1,0 +1,25 @@
+# Blueprint do Render para o ambiente de TESTE do ZelaH8.
+# O banco fica no Neon (gratuito e sem data para expirar); cole a URL dele
+# em DATABASE_URL quando o Render pedir. Passo a passo no README.
+services:
+  - type: web
+    name: zelah8
+    runtime: docker
+    plan: free
+    # Mesma região do banco no Neon (AWS us-east-1), para o site responder mais rápido.
+    region: virginia
+    envVars:
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: ZELAH8_ADMIN_EMAIL
+        sync: false
+      - key: ZELAH8_ADMIN_SENHA
+        sync: false
+      - key: ZELAH8_ADMIN_NOME
+        value: Coordenação
+      - key: WEB_CONCURRENCY
+        value: "2"

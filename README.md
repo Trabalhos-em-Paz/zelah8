@@ -106,7 +106,7 @@ Com os contêineres rodando:
 docker compose exec web python manage.py test zeladoria -v 2
 ```
 
-Resultado esperado: `OK (expected failures=2)`. As duas falhas esperadas
+Resultado esperado: `Ran 81 tests ... OK (expected failures=2)`. As duas falhas esperadas
 (CT-M24 e CT-M25) documentam o defeito DEF-01 (enumerações sem CHECK no
 banco) e não fazem a suíte falhar.
 
@@ -118,6 +118,7 @@ Os testes ficam em `zeladoria/tests/`, um arquivo por assunto:
 | `test_servicos.py` | Protocolo, abertura de OS e política de acesso |
 | `test_autenticacao.py` | Login, logout, cadastro e acesso ao Admin |
 | `test_ordens_servico.py` | Abertura, Minhas OS, visibilidade por perfil e layout |
+| `test_implantacao.py` | Configuração de produção e conta inicial no deploy |
 
 Para rodar um arquivo só:
 
@@ -128,6 +129,54 @@ docker compose exec web python manage.py test zeladoria.tests.test_servicos -v 2
 Cada teste traz no comentário o ID do caso (ex.: `CT-V04`) do Plano de
 Testes (Lab 05). Toda funcionalidade nova entra com os seus testes no mesmo
 pull request.
+
+## Teste online (Render + Neon, gratuito)
+
+Ambiente **só para testes**: no plano gratuito o site "dorme" após 15 min
+sem acesso e leva cerca de 1 minuto para acordar. Não use senhas reais.
+
+O site roda no **Render** (a partir deste repositório) e o banco no **Neon**
+(PostgreSQL gratuito, 1 GB, sem data para expirar).
+
+### 1. Criar o banco no Neon
+
+1. Crie uma conta em https://neon.com (dá para entrar com o GitHub).
+2. Crie um projeto `zelah8` na região **AWS US East (N. Virginia)**, a mesma
+   do serviço no Render.
+3. Em *Connect*, copie a **connection string** sem pooling (desmarque
+   *Connection pooling*). Ela tem o formato
+   `postgresql://usuario:senha@ep-....us-east-1.aws.neon.tech/neondb?sslmode=require`.
+
+### 2. Criar o site no Render
+
+1. Crie uma conta em https://render.com entrando com o GitHub.
+2. O Render precisa de acesso ao repositório `rmarmac/zelah8`, que é privado.
+   Quem for dono ou admin do repositório autoriza o app do Render no GitHub.
+3. No Render: **New → Blueprint**, escolha o repositório e a branch. O
+   arquivo `render.yaml` já define o serviço. Preencha:
+   - `DATABASE_URL`: a connection string do Neon;
+   - `ZELAH8_ADMIN_EMAIL` e `ZELAH8_ADMIN_SENHA`: a primeira conta da
+     coordenação (mínimo 8 caracteres).
+4. Clique em **Apply** e espere o build (alguns minutos). O endereço fica
+   em algo como `https://zelah8.onrender.com`.
+
+A cada deploy o `iniciar.sh` roda as migrações (que também cadastram os
+233 apartamentos), garante a conta da coordenação (sem trocar a senha se ela
+já existir) e sobe o gunicorn. Cada `git push` na branch escolhida gera um
+novo deploy automático.
+
+### Variáveis de ambiente
+
+| Variável | Para quê |
+|---|---|
+| `DJANGO_DEBUG` | `0` em produção; sem ela vale `1` (desenvolvimento) |
+| `DJANGO_SECRET_KEY` | Chave secreta; o Render gera sozinho pelo `render.yaml` |
+| `DATABASE_URL` | Endereço do banco (Neon); sem ela vale o banco do docker compose |
+| `DJANGO_ALLOWED_HOSTS` | Domínios extras, separados por vírgula (o do Render entra sozinho) |
+| `ZELAH8_ADMIN_EMAIL`, `ZELAH8_ADMIN_SENHA`, `ZELAH8_ADMIN_NOME` | Conta inicial da coordenação |
+
+O `docker compose` local continua igual: sem essas variáveis, o sistema
+usa as configurações de desenvolvimento.
 
 ## Comandos úteis
 

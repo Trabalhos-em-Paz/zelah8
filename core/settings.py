@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/4.2/ref/settings/
 from pathlib import Path
 import os
 
+import dj_database_url
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,13 +22,24 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/4.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-ps9*t7hhhky7xns!uu!x9w8z&$fn#1bgo3weba5n2c+&h#fix^'
+# Ambiente: sem variáveis definidas, valem os padrões de desenvolvimento
+# (docker compose local). Em produção/Render, ver README e render.yaml.
+DEBUG = os.environ.get('DJANGO_DEBUG', '1') == '1'
 
-# SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+_CHAVE_DEV = 'django-insecure-ps9*t7hhhky7xns!uu!x9w8z&$fn#1bgo3weba5n2c+&h#fix^'
+SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY') or (_CHAVE_DEV if DEBUG else None)
+if not SECRET_KEY:
+    raise RuntimeError('Defina DJANGO_SECRET_KEY quando DJANGO_DEBUG=0.')
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '').split(',') if h.strip()]
+CSRF_TRUSTED_ORIGINS = []
+# O Render informa o endereço público do serviço nesta variável.
+_HOST_RENDER = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if _HOST_RENDER:
+    ALLOWED_HOSTS.append(_HOST_RENDER)
+CSRF_TRUSTED_ORIGINS += [f'https://{h}' for h in ALLOWED_HOSTS if h not in ('localhost', '127.0.0.1')]
+if DEBUG and not ALLOWED_HOSTS:
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '[::1]']
 
 
 # Application definition
@@ -43,6 +56,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -75,16 +89,24 @@ WSGI_APPLICATION = 'core.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/4.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'zelah8_db'),
-        'USER': os.environ.get('DB_USER', 'zelah8_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'senha_secreta'),
-        'HOST': os.environ.get('DB_HOST', 'db'),
-        'PORT': '5432',
+if os.environ.get('DATABASE_URL'):
+    # Produção (ex.: Neon): uma única URL com usuário, senha, host e banco.
+    DATABASES = {
+        'default': dj_database_url.config(
+            conn_max_age=60, conn_health_checks=True, ssl_require=True
+        )
     }
-}
+else:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.environ.get('DB_NAME', 'zelah8_db'),
+            'USER': os.environ.get('DB_USER', 'zelah8_user'),
+            'PASSWORD': os.environ.get('DB_PASSWORD', 'senha_secreta'),
+            'HOST': os.environ.get('DB_HOST', 'db'),
+            'PORT': os.environ.get('DB_PORT', '5432'),
+        }
+    }
 
 
 # Password validation
@@ -122,6 +144,25 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/4.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    # Em produção o WhiteNoise serve o CSS com compressão e cache.
+    'staticfiles': {
+        'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+        else 'whitenoise.storage.CompressedManifestStaticFilesStorage',
+    },
+}
+
+# Segurança em produção (o Render entrega HTTPS e repassa via proxy).
+if not DEBUG:
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = 60 * 60 * 24
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_REFERRER_POLICY = 'same-origin'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field
