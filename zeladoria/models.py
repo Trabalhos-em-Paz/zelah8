@@ -243,3 +243,30 @@ class AlertaFaltaMaterial(models.Model):
 
     class Meta:
         db_table = 'alerta_falta_material'
+
+class MudancaApartamento(models.Model):
+    """
+    Registro de cada troca de apartamento de um morador (de um ano para o
+    outro é comum mudar). As OS antigas continuam ligadas ao apartamento em
+    que foram abertas, o que preserva o histórico por apartamento (RF14).
+    """
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='mudancas_apartamento')
+    apartamento_anterior = models.ForeignKey(
+        Apartamento, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
+    )
+    apartamento_novo = models.ForeignKey(Apartamento, on_delete=models.PROTECT, related_name='+')
+    # Quem fez a troca: o próprio morador ou alguém da coordenação.
+    alterado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    alterado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'mudanca_apartamento'
+        ordering = ('-alterado_em', '-id')
+        verbose_name = 'mudança de apartamento'
+        verbose_name_plural = 'mudanças de apartamento'
+
+    def __str__(self):
+        return f"{self.usuario.nome}: {self.apartamento_anterior or '—'} → {self.apartamento_novo}"

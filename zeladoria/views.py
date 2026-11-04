@@ -4,9 +4,9 @@ from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .autorizacao import perfil_requerido
-from .forms import AberturaOSForm, CadastroMoradorForm
+from .forms import AberturaOSForm, CadastroMoradorForm, MudancaApartamentoForm
 from .models import OrdemServico, Usuario
-from .servicos import OrdemServicoService, PoliticaAcesso
+from .servicos import MoradiaService, OrdemServicoService, PoliticaAcesso
 
 
 @login_required
@@ -79,3 +79,25 @@ def abrir_os(request):
     else:
         form = AberturaOSForm()
     return render(request, "zeladoria/abrir_os.html", {"form": form})
+
+
+
+# ---------------------------------------------------------------------------
+# Troca de apartamento pelo morador
+# ---------------------------------------------------------------------------
+@perfil_requerido(Usuario.MORADOR)
+def meu_apartamento(request):
+    if request.method == "POST":
+        form = MudancaApartamentoForm(request.user, request.POST)
+        if form.is_valid():
+            novo = form.cleaned_data["apartamento"]
+            MoradiaService.trocar_apartamento(request.user, novo, autor=request.user)
+            messages.success(
+                request,
+                f"Apartamento atualizado para {novo}. As OS que você já abriu continuam em Minhas OS.",
+            )
+            return redirect("minhas_os")
+    else:
+        form = MudancaApartamentoForm(request.user)
+    mudancas = request.user.mudancas_apartamento.select_related("apartamento_anterior", "apartamento_novo")[:5]
+    return render(request, "zeladoria/meu_apartamento.html", {"form": form, "mudancas": mudancas})

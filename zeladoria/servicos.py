@@ -98,3 +98,24 @@ class OrdemServicoService:
                 status_novo=cls.STATUS_INICIAL,
             )
         return os_
+
+
+class MoradiaService:
+    """Troca de apartamento do morador, com registro da mudança."""
+
+    @staticmethod
+    def trocar_apartamento(usuario, novo_apartamento, autor):
+        from .models import MudancaApartamento
+
+        anterior = usuario.apartamento
+        if anterior == novo_apartamento:
+            return None
+        with transaction.atomic():
+            usuario.apartamento = novo_apartamento
+            usuario.save(update_fields=["apartamento"])
+            return MudancaApartamento.objects.create(
+                usuario=usuario,
+                apartamento_anterior=anterior,
+                apartamento_novo=novo_apartamento,
+                alterado_por=autor,
+            )

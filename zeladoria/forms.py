@@ -117,6 +117,40 @@ class CadastroMoradorForm(SelecaoApartamentoMixin, BaseUserCreationForm):
         return usuario
 
 
+class MudancaApartamentoForm(SelecaoApartamentoMixin, forms.Form):
+    """Troca de apartamento pelo próprio morador, confirmada com a senha."""
+
+    senha = forms.CharField(
+        label="Sua senha",
+        strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        help_text="Para confirmar que é você.",
+    )
+
+    def __init__(self, usuario, *args, **kwargs):
+        self.usuario = usuario
+        if usuario.apartamento_id and "initial" not in kwargs:
+            kwargs["initial"] = {"bloco": usuario.apartamento.bloco, "numero": usuario.apartamento.numero}
+        super().__init__(*args, **kwargs)
+        self.configurar_apartamento()
+        self.order_fields(["bloco", "numero", "senha"])
+
+    def clean_senha(self):
+        senha = self.cleaned_data["senha"]
+        if not self.usuario.check_password(senha):
+            raise forms.ValidationError("Senha incorreta.")
+        return senha
+
+    def clean(self):
+        dados = super().clean()
+        novo = self.apartamento_escolhido(dados)
+        if novo and novo == self.usuario.apartamento:
+            self.add_error("numero", "Este já é o seu apartamento.")
+            novo = None
+        dados["apartamento"] = novo
+        return dados
+
+
 class AberturaOSForm(forms.Form):
     """Abertura de OS pelo morador (RF01). O apartamento vem da conta."""
 

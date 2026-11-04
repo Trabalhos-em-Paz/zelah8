@@ -10,8 +10,8 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
 
-from .models import Apartamento, HistoricoStatus, Material, OrdemServico, Usuario
-from .servicos import GeradorProtocolo
+from .models import Apartamento, HistoricoStatus, Material, MudancaApartamento, OrdemServico, Usuario
+from .servicos import GeradorProtocolo, MoradiaService
 
 admin.site.site_header = "ZelaH8 — Coordenação"
 admin.site.site_title = "ZelaH8"
@@ -41,6 +41,7 @@ class ApartamentoAdmin(admin.ModelAdmin):
 # ---------------------------------------------------------------------------
 # Usuários
 # ---------------------------------------------------------------------------
+
 class ValidacaoPerfilMixin:
     """Morador precisa de apartamento; zelador e coordenação não têm."""
 
@@ -76,6 +77,19 @@ class UsuarioAlteracaoForm(ValidacaoPerfilMixin, UserChangeForm):
         fields = ("nome", "email", "password", "perfil", "apartamento", "ativo")
 
 
+class MudancaApartamentoInline(admin.TabularInline):
+    model = MudancaApartamento
+    fk_name = "usuario"
+    extra = 0
+    can_delete = False
+    fields = ("apartamento_anterior", "apartamento_novo", "alterado_por", "alterado_em")
+    readonly_fields = fields
+    verbose_name_plural = "Mudanças de apartamento"
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Usuario)
 class UsuarioAdmin(UserAdmin):
     form = UsuarioAlteracaoForm
@@ -89,6 +103,21 @@ class UsuarioAdmin(UserAdmin):
     readonly_fields = ("last_login",)
     # Busca por bloco/número em vez de uma lista com mais de 200 apartamentos.
     autocomplete_fields = ("apartamento",)
+    inlines = (MudancaApartamentoInline,)
+
+    def get_inlines(self, request, obj):
+        # O histórico de mudanças só faz sentido para um usuário que já existe.
+        return self.inlines if obj else ()
+
+    def save_model(self, request, obj, form, change):
+        """Troca de apartamento feita pela coordenação também fica registrada."""
+        if change and "apartamento" in form.changed_data and obj.apartamento_id:
+            novo = obj.apartamento
+            obj.apartamento = Usuario.objects.get(pk=obj.pk).apartamento
+            super().save_model(request, obj, form, change)
+            MoradiaService.trocar_apartamento(obj, novo, autor=request.user)
+            return
+        super().save_model(request, obj, form, change)
 
     fieldsets = (
         (None, {"fields": ("email", "password")}),
@@ -139,6 +168,7 @@ class OrdemServicoAdmin(admin.ModelAdmin):
     autocomplete_fields = ("apartamento",)
     inlines = (HistoricoStatusInline,)
 
+
     def save_model(self, request, obj, form, change):
         """Gera o protocolo na criação e registra no histórico toda mudança de status (RF07)."""
         status_anterior = None
@@ -154,3 +184,22 @@ class OrdemServicoAdmin(admin.ModelAdmin):
                 status_anterior=status_anterior,
                 status_novo=obj.status,
             )
+
+
+@admin.register(MudancaApartamento)
+class MudancaApartamentoAdmin(admin.ModelAdmin):
+    """Consulta de quem mudou de apartamento e quando (somente leitura)."""
+
+    list_display = ("usuario", "apartamento_anterior", "apartamento_novo", "alterado_por", "alterado_em")
+    list_filter = ("apartamento_novo__bloco",)
+    search_fields = ("usuario__nome", "usuario__email")
+    date_hierarchy = "alterado_em"
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

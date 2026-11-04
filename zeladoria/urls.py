@@ -16,6 +16,7 @@ urlpatterns = [
     ),
     path("sair/", auth_views.LogoutView.as_view(), name="logout"),
     path("cadastro/", views.cadastro, name="cadastro"),
+    path("meu-apartamento/", views.meu_apartamento, name="meu_apartamento"),
     # Abertura de OS (T06)
     path("os/nova/", views.abrir_os, name="abrir_os"),
     # Acompanhamento das OS (T07)
