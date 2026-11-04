@@ -3,6 +3,7 @@ from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
 from .models import Apartamento, OrdemServico, Usuario
+from .validacoes import normalizar_celular
 
 
 class LoginForm(AuthenticationForm):
@@ -75,17 +76,22 @@ class CadastroMoradorForm(SelecaoApartamentoMixin, BaseUserCreationForm):
     Zeladores e coordenação são cadastrados pela coordenação no Admin (T05).
     """
 
-    field_order = ["nome", "email", "bloco", "numero", "password1", "password2"]
+    field_order = ["nome", "email", "celular", "bloco", "numero", "password1", "password2"]
 
     class Meta:
         model = Usuario
-        fields = ("nome", "email")
-        labels = {"nome": "Nome completo", "email": "E-mail institucional"}
+        fields = ("nome", "email", "celular")
+        labels = {"nome": "Nome completo", "email": "E-mail institucional", "celular": "Celular (WhatsApp)"}
+        help_texts = {"celular": "Usado só pela coordenação, para falar com você sobre as suas OS."}
+        widgets = {"celular": forms.TextInput(attrs={
+            "inputmode": "tel", "autocomplete": "tel", "placeholder": "(12) 99999-9999",
+        })}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.configurar_apartamento()
         self.order_fields(self.field_order)
+        self.fields["celular"].required = True
         dominios = settings.ZELAH8_DOMINIOS_EMAIL
         if dominios:
             self.fields["email"].help_text = "Use o e-mail " + " ou ".join(f"@{d}" for d in dominios) + "."
@@ -102,6 +108,9 @@ class CadastroMoradorForm(SelecaoApartamentoMixin, BaseUserCreationForm):
         if Usuario.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Já existe uma conta com este e-mail.")
         return email
+
+    def clean_celular(self):
+        return normalizar_celular(self.cleaned_data.get("celular", ""))
 
     def clean(self):
         dados = super().clean()

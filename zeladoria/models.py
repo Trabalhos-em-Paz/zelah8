@@ -75,6 +75,9 @@ class Usuario(AbstractBaseUser):
     # Especialização do morador: apenas ele tem apartamento vinculado.
     # Aceita null para Zeladores e Coordenação.
     apartamento = models.ForeignKey(Apartamento, on_delete=models.SET_NULL, null=True, blank=True)
+    # Celular no formato +55DDDNÚMERO, para a coordenação falar pelo WhatsApp.
+    # Obrigatório no cadastro do morador; opcional para zelador e coordenação.
+    celular = models.CharField(max_length=20, blank=True, default='')
     ativo = models.BooleanField(default=True)
 
     objects = UsuarioManager()
@@ -117,6 +120,16 @@ class Usuario(AbstractBaseUser):
 
     def get_short_name(self):
         return self.nome.split(" ")[0] if self.nome else self.email
+
+    # --- Contato -------------------------------------------------------------
+    @property
+    def celular_formatado(self):
+        from .validacoes import formatar_celular
+        return formatar_celular(self.celular)
+
+    @property
+    def link_whatsapp(self):
+        return f"https://wa.me/{self.celular.lstrip('+')}" if self.celular else ""
 
     # --- Perfis --------------------------------------------------------------
     @property

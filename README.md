@@ -42,7 +42,7 @@ O sistema tem três perfis. Cada um vê só o que pode usar.
 | Perfil | Como recebe a conta | O que faz |
 |---|---|---|
 | Coordenação | `createsuperuser` ou criada por outra pessoa da coordenação no Admin | Cadastra apartamentos, usuários e materiais; vê e edita todas as OS |
-| Morador | Cria a própria conta em `/cadastro/` com o e-mail `@ga.ita.br`, escolhendo bloco e número | Abre OS do seu apartamento, acompanha o andamento e atualiza o apartamento quando muda |
+| Morador | Cria a própria conta em `/cadastro/` com o e-mail `@ga.ita.br`, celular (WhatsApp), bloco e número | Abre OS do seu apartamento, acompanha o andamento e atualiza o apartamento quando muda |
 | Zelador | Criada pela coordenação no Admin | Por enquanto só entra no sistema; a tela com as OS atribuídas vem na T16 |
 
 ### Primeiro uso (passo a passo)
@@ -82,6 +82,13 @@ Apartamento novo ou corrigido é cadastrado pela coordenação no Admin, em
 *Apartamentos*; ele aparece automaticamente no cadastro de morador. No
 Admin, a busca aceita o formato da tela, por exemplo `D-201` ou `D-2`.
 
+### Celular para contato
+
+No cadastro o morador informa o celular (WhatsApp), aceito em formatos como
+`(12) 99999-9999` ou `+55 12 99999-9999` e gravado como `+5512999999999`.
+Só a coordenação vê o número, no Admin, com um link que abre a conversa no
+WhatsApp na ficha do usuário e na OS (contato de quem abriu).
+
 ### Mudança de apartamento
 
 De um ano para o outro é comum o morador mudar de apartamento. Ele mesmo
@@ -120,7 +127,7 @@ Com os contêineres rodando:
 docker compose exec web python manage.py test zeladoria -v 2
 ```
 
-Resultado esperado: `Ran 91 tests ... OK (expected failures=2)`. As duas falhas esperadas
+Resultado esperado: `Ran 97 tests ... OK (expected failures=2)`. As duas falhas esperadas
 (CT-M24 e CT-M25) documentam o defeito DEF-01 (enumerações sem CHECK no
 banco) e não fazem a suíte falhar.
 

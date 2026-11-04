@@ -71,6 +71,7 @@ class CadastroMoradorTests(CenarioTestCase):
         d = {
             "nome": "Daniela Reis",
             "email": "daniela@ga.ita.br",
+            "celular": "(12) 99876-5432",
             "bloco": "A",
             "numero": "101",
             "password1": SENHA,
@@ -160,6 +161,32 @@ class CadastroMoradorTests(CenarioTestCase):
             resp = self.client.post(reverse("cadastro"), self.dados(email="prof@ita.br"))
             self.assertEqual(resp.status_code, 302)
 
+    def test_celular_obrigatorio_no_cadastro(self):
+        """CT-A34 (RF17): sem celular, a conta de morador não é criada."""
+        resp = self.client.post(reverse("cadastro"), self.dados(celular=""))
+        self.assertTrue(resp.context["form"].has_error("celular"))
+        self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
+    def test_formatos_de_celular_aceitos(self):
+        """CT-A35 (RF17): formatos comuns de digitação são aceitos e gravados como +55DDDNÚMERO."""
+        for i, digitado in enumerate(("(12) 99876-5432", "12998765432", "+55 12 99876-5432", "55 (12) 9 9876 5432")):
+            with self.subTest(celular=digitado):
+                email = f"aluno{i}@ga.ita.br"
+                self.client.logout()
+                self.client.post(reverse("cadastro"), self.dados(email=email, celular=digitado))
+                conta = Usuario.objects.get(email=email)
+                self.assertEqual(conta.celular, "+5512998765432")
+                self.assertEqual(conta.celular_formatado, "(12) 99876-5432")
+                self.assertEqual(conta.link_whatsapp, "https://wa.me/5512998765432")
+
+    def test_celular_invalido_e_recusado(self):
+        """CT-A36 (RF17): fixo, número incompleto, DDD inexistente ou letras são recusados (valor-limite)."""
+        for digitado in ("(12) 3456-7890", "12 9876-543", "(00) 99876-5432", "(20) 99876-5432", "12 9abc-54321", "129987654321"):
+            with self.subTest(celular=digitado):
+                resp = self.client.post(reverse("cadastro"), self.dados(celular=digitado))
+                self.assertTrue(resp.context["form"].has_error("celular"))
+        self.assertFalse(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+
     def test_senha_fraca_e_recusada(self):
         """CT-A13 (RNF04): senha curta ou só numérica é recusada."""
         resp = self.client.post(reverse("cadastro"), self.dados(password1="123", password2="123"))
@@ -204,6 +231,41 @@ class AdminAcessoTests(CenarioTestCase):
         })
         textos = [r["text"] for r in resp.json()["results"]]
         self.assertEqual(textos, [f"D-{n}" for n in range(201, 209)])
+
+    def test_coordenacao_ve_whatsapp_do_morador(self):
+        """CT-A37 (RF17): no Admin, a coordenação vê o celular com o link do WhatsApp, na ficha e na OS."""
+        self.ana.celular = "+5512998765432"
+        self.ana.save()
+        os_ = self.abrir_os_para(self.ana)
+        self.entrar(self.ivonete)
+        link = 'href="https://wa.me/5512998765432"'
+        self.assertContains(self.client.get(reverse("admin:zeladoria_usuario_changelist")), link)
+        self.assertContains(self.client.get(reverse("admin:zeladoria_usuario_change", args=[self.ana.pk])), link)
+        self.assertContains(self.client.get(reverse("admin:zeladoria_ordemservico_change", args=[os_.pk])), link)
+
+    def test_celular_nao_aparece_para_zelador_nem_outros_moradores(self):
+        """CT-A38 (RNF05): o celular do morador não aparece nas telas de zelador nem de outros perfis."""
+        self.ana.celular = "+5512998765432"
+        self.ana.save()
+        os_ = self.abrir_os_para(self.ana)
+        os_.zelador = self.ze
+        os_.save()
+        self.entrar(self.ze)
+        resp = self.client.get(reverse("detalhe_os", args=[os_.protocolo]))
+        self.assertEqual(resp.status_code, 200)
+        self.assertNotContains(resp, "99876")
+        self.assertNotContains(resp, "wa.me")
+
+    def test_admin_valida_celular_quando_preenchido(self):
+        """CT-A39 (RF17): no Admin o celular é opcional, mas se preenchido precisa ser válido."""
+        self.entrar(self.ivonete)
+        campos = {"nome": "Zé Novo", "email": "zenovo@ga.ita.br", "perfil": "ZELADOR",
+                  "password1": SENHA, "password2": SENHA}
+        resp = self.client.post(reverse("admin:zeladoria_usuario_add"), {**campos, "celular": "1234"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(Usuario.objects.filter(email="zenovo@ga.ita.br").exists())
+        self.client.post(reverse("admin:zeladoria_usuario_add"), {**campos, "celular": "(12) 98888-7777"})
+        self.assertEqual(Usuario.objects.get(email="zenovo@ga.ita.br").celular, "+5512988887777")
 
     def test_admin_cria_os_com_protocolo_e_historico(self):
         """CT-A17 (RF02, RF07): OS criada pela coordenação recebe protocolo e histórico; mudar status registra autor."""
