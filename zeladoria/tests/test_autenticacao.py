@@ -134,6 +134,32 @@ class CadastroMoradorTests(CenarioTestCase):
         opcoes = [v for v, _ in resp.context["form"].fields["numero"].widget.choices if v]
         self.assertEqual(opcoes, [str(n) for n in range(301, 331)])
 
+    def test_email_fora_do_ga_e_recusado(self):
+        """CT-A24 (RF17, RNF05): só e-mails @ga.ita.br podem criar conta de morador."""
+        for email in ("aluno@gmail.com", "aluno@ita.br", "aluno@hotmail.com"):
+            with self.subTest(email=email):
+                resp = self.client.post(reverse("cadastro"), self.dados(email=email))
+                self.assertTrue(resp.context["form"].has_error("email"))
+                self.assertContains(resp, "e-mail institucional")
+        self.assertEqual(Usuario.objects.filter(perfil=Usuario.MORADOR).count(), 2)
+
+    def test_truques_de_dominio_sao_recusados(self):
+        """CT-A25 (RNF05): domínios parecidos com o institucional não passam."""
+        for email in ("aluno@ga.ita.br.exemplo.com", "aluno@xga.ita.br", "ga.ita.br@gmail.com"):
+            with self.subTest(email=email):
+                resp = self.client.post(reverse("cadastro"), self.dados(email=email))
+                self.assertTrue(resp.context["form"].has_error("email"))
+
+    def test_dominio_com_maiusculas_e_outros_dominios_configurados(self):
+        """CT-A26 (RF17): "@GA.ITA.BR" é aceito; a lista de domínios vem da configuração."""
+        resp = self.client.post(reverse("cadastro"), self.dados(email="Daniela@GA.ITA.BR"))
+        self.assertEqual(resp.status_code, 302)
+        self.assertTrue(Usuario.objects.filter(email="daniela@ga.ita.br").exists())
+        self.client.logout()
+        with self.settings(ZELAH8_DOMINIOS_EMAIL=["ga.ita.br", "ita.br"]):
+            resp = self.client.post(reverse("cadastro"), self.dados(email="prof@ita.br"))
+            self.assertEqual(resp.status_code, 302)
+
     def test_senha_fraca_e_recusada(self):
         """CT-A13 (RNF04): senha curta ou só numérica é recusada."""
         resp = self.client.post(reverse("cadastro"), self.dados(password1="123", password2="123"))

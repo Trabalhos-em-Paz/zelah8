@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
 from .models import Apartamento, OrdemServico, Usuario
@@ -21,30 +22,20 @@ class LoginForm(AuthenticationForm):
         return self.cleaned_data["username"].strip().lower()
 
 
-class CadastroMoradorForm(BaseUserCreationForm):
+class SelecaoApartamentoMixin:
     """
-    Cadastro do próprio morador (RF17). O morador escolhe o bloco e, em
-    seguida, o número entre os apartamentos daquele bloco cadastrados pela
-    coordenação. O servidor confere se o par (bloco, numero) existe.
-    Zeladores e coordenação são cadastrados pela coordenação no Admin (T05).
+    Campos de bloco e número, com a lista de números dependente do bloco.
+    Só aceita pares (bloco, numero) cadastrados pela coordenação.
+    Usado no cadastro e na troca de apartamento do morador.
     """
 
-    bloco = forms.ChoiceField(label="Bloco")
-    numero = forms.CharField(
-        label="Número do apartamento",
-        widget=forms.Select(),
-        error_messages={"required": "Selecione o número do apartamento."},
-    )
-
-    field_order = ["nome", "email", "bloco", "numero", "password1", "password2"]
-
-    class Meta:
-        model = Usuario
-        fields = ("nome", "email")
-        labels = {"nome": "Nome completo", "email": "E-mail"}
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
+    def configurar_apartamento(self):
+        self.fields["bloco"] = forms.ChoiceField(label="Bloco")
+        self.fields["numero"] = forms.CharField(
+            label="Número do apartamento",
+            widget=forms.Select(),
+            error_messages={"required": "Selecione o número do apartamento."},
+        )
         self.apartamentos_por_bloco = {}
         for bloco, numero in Apartamento.objects.values_list("bloco", "numero"):
             self.apartamentos_por_bloco.setdefault(bloco, []).append(numero)
@@ -57,28 +48,64 @@ class CadastroMoradorForm(BaseUserCreationForm):
         ]
 
         # Sem JavaScript (ou após erro), a lista de números já vem do bloco enviado.
-        bloco_escolhido = self.data.get("bloco") if self.is_bound else None
+        bloco_escolhido = self.data.get("bloco") if self.is_bound else self.initial.get("bloco")
         numeros = self.apartamentos_por_bloco.get(bloco_escolhido, [])
         vazio = "Selecione o número" if numeros else "Escolha o bloco primeiro"
         self.fields["numero"].widget.choices = [("", vazio)] + [(n, n) for n in numeros]
 
+    def apartamento_escolhido(self, dados):
+        bloco, numero = dados.get("bloco"), dados.get("numero")
+        if not (bloco and numero):
+            return None
+        try:
+            return Apartamento.objects.get(bloco=bloco, numero=numero)
+        except Apartamento.DoesNotExist:
+            self.add_error(
+                "numero",
+                f"O apartamento {bloco}-{numero} não está cadastrado. Procure a coordenação.",
+            )
+            return None
+
+
+class CadastroMoradorForm(SelecaoApartamentoMixin, BaseUserCreationForm):
+    """
+    Cadastro do próprio morador (RF17), com e-mail institucional obrigatório.
+    O morador escolhe o bloco e, em seguida, o número entre os apartamentos
+    daquele bloco cadastrados pela coordenação.
+    Zeladores e coordenação são cadastrados pela coordenação no Admin (T05).
+    """
+
+    field_order = ["nome", "email", "bloco", "numero", "password1", "password2"]
+
+    class Meta:
+        model = Usuario
+        fields = ("nome", "email")
+        labels = {"nome": "Nome completo", "email": "E-mail institucional"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.configurar_apartamento()
+        self.order_fields(self.field_order)
+        dominios = settings.ZELAH8_DOMINIOS_EMAIL
+        if dominios:
+            self.fields["email"].help_text = "Use o e-mail " + " ou ".join(f"@{d}" for d in dominios) + "."
+            self.fields["email"].widget.attrs["placeholder"] = f"nome@{dominios[0]}"
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
+        dominios = settings.ZELAH8_DOMINIOS_EMAIL
+        dominio = email.rsplit("@", 1)[-1]
+        if dominios and dominio not in dominios:
+            raise forms.ValidationError(
+                "Use o seu e-mail institucional (" + " ou ".join(f"@{d}" for d in dominios) + ")."
+            )
         if Usuario.objects.filter(email__iexact=email).exists():
             raise forms.ValidationError("Já existe uma conta com este e-mail.")
         return email
 
     def clean(self):
         dados = super().clean()
-        bloco, numero = dados.get("bloco"), dados.get("numero")
-        if bloco and numero:
-            try:
-                dados["apartamento"] = Apartamento.objects.get(bloco=bloco, numero=numero)
-            except Apartamento.DoesNotExist:
-                self.add_error(
-                    "numero",
-                    f"O apartamento {bloco}-{numero} não está cadastrado. Procure a coordenação.",
-                )
+        dados["apartamento"] = self.apartamento_escolhido(dados)
         return dados
 
     def save(self, commit=True):

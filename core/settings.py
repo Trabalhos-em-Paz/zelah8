@@ -169,6 +169,13 @@ if not DEBUG:
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Cadastro de moradores: só e-mails destes domínios (separados por vírgula).
+ZELAH8_DOMINIOS_EMAIL = [
+    d.strip().lower().lstrip('@')
+    for d in os.environ.get('ZELAH8_DOMINIOS_EMAIL', 'ga.ita.br').split(',')
+    if d.strip()
+]
+
 # Autenticação (T04 — RF17, RNF04)
 # O Usuario do DER é o modelo de usuário do Django; o login é feito por e-mail.
 AUTH_USER_MODEL = 'zeladoria.Usuario'

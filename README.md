@@ -42,7 +42,7 @@ O sistema tem três perfis. Cada um vê só o que pode usar.
 | Perfil | Como recebe a conta | O que faz |
 |---|---|---|
 | Coordenação | `createsuperuser` ou criada por outra pessoa da coordenação no Admin | Cadastra apartamentos, usuários e materiais; vê e edita todas as OS |
-| Morador | Cria a própria conta em `/cadastro/`, escolhendo bloco e número | Abre OS do seu apartamento e acompanha o andamento |
+| Morador | Cria a própria conta em `/cadastro/` com o e-mail `@ga.ita.br`, escolhendo bloco e número | Abre OS do seu apartamento e acompanha o andamento |
 | Zelador | Criada pela coordenação no Admin | Por enquanto só entra no sistema; a tela com as OS atribuídas vem na T16 |
 
 ### Primeiro uso (passo a passo)
@@ -106,7 +106,7 @@ Com os contêineres rodando:
 docker compose exec web python manage.py test zeladoria -v 2
 ```
 
-Resultado esperado: `Ran 81 tests ... OK (expected failures=2)`. As duas falhas esperadas
+Resultado esperado: `Ran 84 tests ... OK (expected failures=2)`. As duas falhas esperadas
 (CT-M24 e CT-M25) documentam o defeito DEF-01 (enumerações sem CHECK no
 banco) e não fazem a suíte falhar.
 
@@ -174,6 +174,7 @@ novo deploy automático.
 | `DATABASE_URL` | Endereço do banco (Neon); sem ela vale o banco do docker compose |
 | `DJANGO_ALLOWED_HOSTS` | Domínios extras, separados por vírgula (o do Render entra sozinho) |
 | `ZELAH8_ADMIN_EMAIL`, `ZELAH8_ADMIN_SENHA`, `ZELAH8_ADMIN_NOME` | Conta inicial da coordenação |
+| `ZELAH8_DOMINIOS_EMAIL` | Domínios aceitos no cadastro de morador; padrão `ga.ita.br` |
 
 O `docker compose` local continua igual: sem essas variáveis, o sistema
 usa as configurações de desenvolvimento.
