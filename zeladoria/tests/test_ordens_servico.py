@@ -161,6 +161,7 @@ class LayoutTests(CenarioTestCase):
         self.assertContains(resp, reverse("abrir_os"))
         self.assertNotContains(resp, reverse("admin:index"))
         self.entrar(self.ivonete)
-        resp = self.client.get(reverse("inicio"))
+        resp = self.client.get(reverse("inicio"), follow=True)
         self.assertContains(resp, reverse("admin:index"))
+        self.assertContains(resp, reverse("painel_coordenacao"))
         self.assertNotContains(resp, reverse("abrir_os"))

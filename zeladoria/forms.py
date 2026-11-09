@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
@@ -185,3 +187,70 @@ class AberturaOSForm(forms.Form):
 
     def clean_disponibilidade(self):
         return self.cleaned_data["disponibilidade"].strip()
+
+
+class FiltroPainelForm(forms.Form):
+    """Filtros do painel da coordenação (T11, RF03). Todos são opcionais."""
+
+    SEM_ZELADOR = "sem"
+
+    q = forms.CharField(
+        label="Buscar", required=False, max_length=100,
+        widget=forms.TextInput(attrs={"placeholder": "Protocolo, descrição ou nome", "type": "search"}),
+    )
+    status = forms.ChoiceField(label="Status", required=False)
+    categoria = forms.ChoiceField(label="Categoria", required=False)
+    bloco = forms.ChoiceField(label="Bloco", required=False)
+    apartamento = forms.CharField(
+        label="Apartamento", required=False, max_length=10,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: A-101"}),
+    )
+    zelador = forms.ChoiceField(label="Zelador", required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["status"].choices = [("", "Todos")] + list(OrdemServico.STATUS_CHOICES)
+        self.fields["categoria"].choices = [("", "Todas")] + list(OrdemServico.CATEGORIA_CHOICES)
+        self.fields["bloco"].choices = [("", "Todos")] + list(Apartamento.BLOCO_CHOICES)
+        zeladores = Usuario.objects.filter(perfil=Usuario.ZELADOR).order_by("nome")
+        self.fields["zelador"].choices = (
+            [("", "Todos"), (self.SEM_ZELADOR, "Sem zelador")]
+            + [(str(z.pk), z.nome) for z in zeladores]
+        )
+
+    def clean_apartamento(self):
+        texto = self.cleaned_data.get("apartamento", "").strip()
+        if not texto:
+            return None
+        achado = re.fullmatch(r"([A-Za-z])\s*-?\s*(\d{1,4})", texto)
+        if not achado:
+            raise forms.ValidationError("Use o formato bloco-número, ex.: A-101.")
+        bloco, numero = achado.group(1).upper(), str(int(achado.group(2)))
+        try:
+            return Apartamento.objects.get(bloco=bloco, numero=numero)
+        except Apartamento.DoesNotExist:
+            raise forms.ValidationError(f"O apartamento {bloco}-{numero} não está cadastrado.")
+
+    def filtrar(self, consulta):
+        """Aplica os filtros válidos; um filtro com erro é simplesmente ignorado."""
+        dados = self.cleaned_data if self.is_valid() else {
+            k: v for k, v in getattr(self, "cleaned_data", {}).items() if k not in self.errors
+        }
+        if dados.get("status"):
+            consulta = consulta.por_status(dados["status"])
+        if dados.get("categoria"):
+            consulta = consulta.por_categoria(dados["categoria"])
+        if dados.get("bloco"):
+            consulta = consulta.por_bloco(dados["bloco"])
+        if dados.get("apartamento"):
+            consulta = consulta.por_apartamento(dados["apartamento"])
+        zelador = dados.get("zelador")
+        if zelador == self.SEM_ZELADOR:
+            consulta = consulta.sem_zelador()
+        elif zelador:
+            consulta = consulta.filter(zelador_id=int(zelador))
+        return consulta.buscar(dados.get("q"))
+
+    @property
+    def tem_filtro(self):
+        return any(self.data.get(campo) for campo in self.fields)

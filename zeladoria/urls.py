@@ -22,4 +22,6 @@ urlpatterns = [
     # Acompanhamento das OS (T07)
     path("minhas-os/", views.minhas_os, name="minhas_os"),
     path("os/<str:protocolo>/", views.detalhe_os, name="detalhe_os"),
+    # Painel da coordenação (T11)
+    path("coordenacao/", views.painel_coordenacao, name="painel_coordenacao"),
 ]

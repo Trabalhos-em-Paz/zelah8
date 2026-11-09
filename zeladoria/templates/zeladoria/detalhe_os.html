@@ -3,6 +3,10 @@
 {% block conteudo %}
 <div class="pilha estreito">
   {% if user.eh_morador %}<p><a href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
+  {% if user.eh_coordenacao %}
+    <p class="acoes"><a href="{% url 'painel_coordenacao' %}">Voltar ao painel</a>
+      <a href="{% url 'admin:zeladoria_ordemservico_change' os.pk %}">Editar no Admin</a></p>
+  {% endif %}
 
   <section class="canhoto" aria-label="Protocolo">
     <p class="canhoto__rotulo">Protocolo da ordem de serviço</p>

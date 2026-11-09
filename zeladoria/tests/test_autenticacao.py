@@ -17,10 +17,10 @@ class LoginTests(CenarioTestCase):
         self.assertRedirects(resp, reverse("minhas_os"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.ana.pk)
 
-    def test_login_valido_coordenacao_vai_para_inicio(self):
-        """CT-A02 (RF17): coordenação entra e cai na página inicial com acesso aos cadastros."""
+    def test_login_valido_coordenacao_vai_para_o_painel(self):
+        """CT-A02 (RF17, RF03): coordenação entra e cai no painel, com acesso aos cadastros."""
         resp = self.client.post(reverse("login"), {"username": "ivonete@ga.ita.br", "password": SENHA}, follow=True)
-        self.assertRedirects(resp, reverse("inicio"))
+        self.assertRedirects(resp, reverse("painel_coordenacao"))
         self.assertContains(resp, reverse("admin:index"))
 
     def test_email_nao_diferencia_maiusculas(self):

@@ -1,0 +1,80 @@
+{% extends "zeladoria/base.html" %}
+{% block titulo %}Painel da coordenação{% endblock %}
+{% block conteudo %}
+<div class="pilha">
+  <div class="acoes">
+    <h1 style="margin:0 auto 0 0">Ordens de serviço</h1>
+    <span class="secundario">{{ total }} OS{% if form.tem_filtro %} com estes filtros{% endif %}</span>
+  </div>
+
+  <nav class="chips" aria-label="Filtrar por status">
+    <a class="chip{% if not form.data.status %} chip--ativo{% endif %}" href="?{{ sem_status }}">Todas</a>
+    {% for s in contagem %}
+      <a class="chip{% if form.data.status == s.codigo %} chip--ativo{% endif %}"
+         href="?{% if sem_status %}{{ sem_status }}&amp;{% endif %}status={{ s.codigo }}">
+        <span class="status status--{{ s.codigo }}">{{ s.nome }}</span>
+        <span class="chip__total">{{ s.total }}</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <form method="get" class="painel filtros" role="search">
+    {% if form.data.status %}<input type="hidden" name="status" value="{{ form.data.status }}">{% endif %}
+    <p class="filtros__busca">{{ form.q.label_tag }} {{ form.q }}</p>
+    <p>{{ form.categoria.label_tag }} {{ form.categoria }}</p>
+    <p>{{ form.bloco.label_tag }} {{ form.bloco }}</p>
+    <p>{{ form.apartamento.label_tag }} {{ form.apartamento }}
+      {% for erro in form.apartamento.errors %}<span class="errorlist">{{ erro }}</span>{% endfor %}</p>
+    <p>{{ form.zelador.label_tag }} {{ form.zelador }}</p>
+    <div class="acoes filtros__acoes">
+      <button type="submit">Filtrar</button>
+      {% if form.tem_filtro %}<a href="{% url 'painel_coordenacao' %}">Limpar filtros</a>{% endif %}
+    </div>
+  </form>
+
+  {% if pagina.object_list %}
+    <table class="tabela-os painel">
+      <thead>
+        <tr>
+          <th scope="col">Protocolo</th>
+          <th scope="col">Apartamento</th>
+          <th scope="col">Categoria</th>
+          <th scope="col">Status</th>
+          <th scope="col">Zelador</th>
+          <th scope="col">Aberta em</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for os in pagina.object_list %}
+          <tr>
+            <td data-rotulo="Protocolo"><a class="lista-os__protocolo" href="{% url 'detalhe_os' os.protocolo %}">{{ os.protocolo }}</a>
+              <span class="tabela-os__resumo">{{ os.descricao|truncatechars:70 }}</span></td>
+            <td data-rotulo="Apartamento">{{ os.apartamento }}</td>
+            <td data-rotulo="Categoria">{{ os.get_categoria_display }}</td>
+            <td data-rotulo="Status"><span class="status status--{{ os.status }}">{{ os.get_status_display }}</span></td>
+            <td data-rotulo="Zelador">{% if os.zelador %}{{ os.zelador.nome }}{% else %}<span class="secundario">Sem zelador</span>{% endif %}</td>
+            <td data-rotulo="Aberta em">{{ os.aberta_em|date:"d/m/Y H:i" }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {% if pagina.has_other_pages %}
+      <nav class="acoes paginacao" aria-label="Páginas">
+        {% if pagina.has_previous %}<a class="botao" href="?{% if parametros %}{{ parametros }}&amp;{% endif %}pagina={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+        <span class="secundario">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a class="botao" href="?{% if parametros %}{{ parametros }}&amp;{% endif %}pagina={{ pagina.next_page_number }}">Próxima</a>{% endif %}
+      </nav>
+    {% endif %}
+  {% else %}
+    <div class="painel vazio">
+      {% if form.tem_filtro %}
+        <p>Nenhuma OS encontrada com estes filtros.</p>
+        <a class="botao" href="{% url 'painel_coordenacao' %}">Limpar filtros</a>
+      {% else %}
+        <p>Nenhuma OS registrada ainda. As OS abertas pelos moradores aparecem aqui.</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

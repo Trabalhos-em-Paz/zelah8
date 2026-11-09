@@ -41,7 +41,7 @@ O sistema tem três perfis. Cada um vê só o que pode usar.
 
 | Perfil | Como recebe a conta | O que faz |
 |---|---|---|
-| Coordenação | `createsuperuser` ou criada por outra pessoa da coordenação no Admin | Cadastra apartamentos, usuários e materiais; vê e edita todas as OS |
+| Coordenação | `createsuperuser` ou criada por outra pessoa da coordenação no Admin | Acompanha todas as OS no painel (`/coordenacao/`), cadastra apartamentos, usuários e materiais e edita OS no Admin |
 | Morador | Cria a própria conta em `/cadastro/` com o e-mail `@ga.ita.br`, celular (WhatsApp), bloco e número | Abre OS do seu apartamento, acompanha o andamento e atualiza o apartamento quando muda |
 | Zelador | Criada pela coordenação no Admin | Por enquanto só entra no sistema; a tela com as OS atribuídas vem na T16 |
 
@@ -82,6 +82,16 @@ Apartamento novo ou corrigido é cadastrado pela coordenação no Admin, em
 *Apartamentos*; ele aparece automaticamente no cadastro de morador. No
 Admin, a busca aceita o formato da tela, por exemplo `D-201` ou `D-2`.
 
+### Painel da coordenação
+
+Ao entrar, a coordenação cai no **Painel** (`/coordenacao/`), com todas as
+OS da mais recente para a mais antiga. No topo, a contagem por status serve
+de atalho para cada fila. Dá para filtrar por categoria, bloco, apartamento
+(ex.: `A-101`) e zelador (inclusive "Sem zelador"), e buscar por protocolo,
+trecho da descrição ou nome de quem abriu. Clicar no protocolo abre o
+detalhe da OS. Categorizar, atribuir e mudar status pelo painel chegam nas
+tarefas T12 e T13; até lá, isso é feito no Admin.
+
 ### Celular para contato
 
 No cadastro o morador informa o celular (WhatsApp), aceito em formatos como
@@ -112,6 +122,7 @@ em *Usuários*.
 | `/os/nova/` | Morador | Abrir uma OS |
 | `/meu-apartamento/` | Morador | Mudar de apartamento (pede a senha) |
 | `/os/<protocolo>/` | Dono da OS, zelador atribuído e coordenação | Situação e andamento da OS |
+| `/coordenacao/` | Coordenação | Painel com todas as OS, busca e filtros |
 | `/admin/` | Coordenação | Cadastros e gestão das OS |
 
 Regras de acesso: quem não tem login é levado para `/entrar/`; um perfil
@@ -127,7 +138,7 @@ Com os contêineres rodando:
 docker compose exec web python manage.py test zeladoria -v 2
 ```
 
-Resultado esperado: `Ran 97 tests ... OK (expected failures=2)`. As duas falhas esperadas
+Resultado esperado: `Ran 109 tests ... OK (expected failures=2)`. As duas falhas esperadas
 (CT-M24 e CT-M25) documentam o defeito DEF-01 (enumerações sem CHECK no
 banco) e não fazem a suíte falhar.
 
@@ -141,6 +152,7 @@ Os testes ficam em `zeladoria/tests/`, um arquivo por assunto:
 | `test_ordens_servico.py` | Abertura, Minhas OS, visibilidade por perfil e layout |
 | `test_implantacao.py` | Configuração de produção e conta inicial no deploy |
 | `test_mudanca_apartamento.py` | Troca de apartamento pelo morador e pela coordenação |
+| `test_painel_coordenacao.py` | Painel da coordenação: lista, filtros, busca, contagem e paginação |
 
 Para rodar um arquivo só:
 

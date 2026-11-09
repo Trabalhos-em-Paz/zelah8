@@ -144,6 +144,48 @@ class Usuario(AbstractBaseUser):
     def eh_coordenacao(self):
         return self.perfil == self.COORDENACAO
 
+class OrdemServicoQuerySet(models.QuerySet):
+    """
+    OrdemServicoManager (Figura 4 do Lab 03): consultas mais usadas sobre as
+    OS, encadeáveis entre si (ex.: .por_status("RECEBIDO").por_bloco("A")).
+    """
+
+    def por_status(self, status):
+        return self.filter(status=status)
+
+    def por_categoria(self, categoria):
+        return self.filter(categoria=categoria)
+
+    def por_bloco(self, bloco):
+        return self.filter(apartamento__bloco=bloco)
+
+    def por_apartamento(self, apartamento):
+        return self.filter(apartamento=apartamento)
+
+    def por_zelador(self, zelador):
+        return self.filter(zelador=zelador)
+
+    def sem_zelador(self):
+        return self.filter(zelador__isnull=True)
+
+    def buscar(self, termo):
+        """Protocolo, trecho da descrição ou nome de quem abriu."""
+        termo = (termo or "").strip()
+        if not termo:
+            return self
+        return self.filter(
+            models.Q(protocolo__icontains=termo)
+            | models.Q(descricao__icontains=termo)
+            | models.Q(solicitante__nome__icontains=termo)
+            | models.Q(nome_terceiro__icontains=termo)
+        )
+
+    def contagem_por_status(self):
+        """{status: quantidade} para todos os status, inclusive os zerados."""
+        totais = dict(self.order_by().values_list("status").annotate(n=models.Count("id")))
+        return {codigo: totais.get(codigo, 0) for codigo, _ in OrdemServico.STATUS_CHOICES}
+
+
 class OrdemServico(models.Model):
     ORIGEM_CHOICES = (
         ('APP', 'Aplicativo'),
@@ -196,6 +238,8 @@ class OrdemServico(models.Model):
     concluida_em = models.DateTimeField(null=True, blank=True)
     motivo_recusa = models.TextField(null=True, blank=True)
     orientacao = models.TextField(null=True, blank=True)
+
+    objects = OrdemServicoQuerySet.as_manager()
 
     class Meta:
         db_table = 'ordem_servico'
