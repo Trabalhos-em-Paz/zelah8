@@ -50,6 +50,7 @@ urlpatterns = [
     # Aceitam a chave de idempotência enviada pela fila offline.
     path("os/<str:protocolo>/concluir/", views.concluir_os, name="concluir_os"),
     path("os/<str:protocolo>/observacoes/", views.adicionar_observacao, name="adicionar_observacao"),
+    path("os/<str:protocolo>/consumo/", views.registrar_consumo, name="registrar_consumo"),
     # Verificação de saúde para a hospedagem e o pós-deploy (T08 — RNF06).
     path("saude/", views.saude, name="saude"),
 ]

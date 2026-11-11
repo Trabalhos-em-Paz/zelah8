@@ -31,6 +31,7 @@ from .forms import (
     BuscaApartamentoForm,
     CadastroMoradorForm,
     CategorizacaoForm,
+    ConsumoForm,
     FiltroPainelForm,
     MudancaApartamentoForm,
     ObservacaoForm,
@@ -43,6 +44,7 @@ from .servicos import (
     ApartamentoService,
     ConsultasService,
     ExecucaoIdempotente,
+    MaterialService,
     MoradiaService,
     OrdemServicoService,
     PoliticaAcesso,
@@ -161,6 +163,16 @@ def observacoes_da_os(os_):
     return os_.observacoes.select_related("autor").order_by("criada_em", "id")
 
 
+def contexto_materiais(os_, usuario):
+    """Consumo registrado e formulário de material (RF15), para quem atende a OS."""
+    contexto = {
+        "consumos": os_.materiais_consumidos.select_related("material", "registrado_por").order_by("material__nome"),
+    }
+    if PoliticaAcesso.pode_alterar(usuario, os_) and os_.status in MaterialService.STATUS_COM_CONSUMO:
+        contexto["form_consumo"] = ConsumoForm(auto_id="con_%s")
+    return contexto
+
+
 @login_required
 def detalhe_os(request, protocolo):
     """
@@ -179,6 +191,7 @@ def detalhe_os(request, protocolo):
         "form_observacao": ObservacaoForm(auto_id="obs_%s"),
     }
     if request.user.eh_coordenacao:
+        contexto.update(contexto_materiais(os_, request.user))
         # RF14: quantas OS desta categoria a unidade teve na janela de reincidência.
         contexto["na_mesma_categoria"] = ConsultasService.na_mesma_categoria(os_)
         contexto["janela_reincidencia"] = ConsultasService.JANELA_REINCIDENCIA_DIAS
@@ -395,6 +408,7 @@ def _render_os_zelador(request, os_):
         "historico": historico_da_os(os_, request.user),
         "observacoes": observacoes_da_os(os_),
         "form_observacao": ObservacaoForm(auto_id="obs_%s"),
+        **contexto_materiais(os_, request.user),
         # Chave de idempotência do formulário (T17). A fila offline gera
         # outra a cada envio; sem JavaScript, cada carga da página tem a sua.
         "chave_envio": uuid.uuid4(),
@@ -445,6 +459,28 @@ def adicionar_observacao(request, protocolo):
     except RegraNegocioErro as erro:
         return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
     mensagem = "Esta observação já estava registrada." if repetido else "Observação registrada."
+    return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+@login_requerido_json
+@require_POST
+def registrar_consumo(request, protocolo):
+    """Material usado na OS (RF15), pelo zelador atribuído ou pela coordenação; idempotente (RNF03)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = ConsumoForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    material, quantidade = form.cleaned_data["material"], form.cleaned_data["quantidade"]
+    try:
+        _, repetido = ExecucaoIdempotente.executar(
+            request.POST.get("chave"), request.user, os_, "consumo",
+            lambda: MaterialService.registrar_consumo(os_, material, quantidade, request.user),
+        )
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    quantidade_txt = f"{quantidade.normalize():f}".replace(".", ",")
+    mensagem = ("Este registro de material já tinha sido recebido." if repetido
+                else f"Registrado: {quantidade_txt} {material.unidade_medida} de {material.nome}.")
     return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
 
 

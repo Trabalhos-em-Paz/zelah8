@@ -66,6 +66,8 @@
     <p style="white-space:pre-line">{{ os.descricao }}</p>
   </div>
 
+  {% if user.eh_coordenacao %}{% include "zeladoria/_materiais_os.html" %}{% endif %}
+
   {% include "zeladoria/_observacoes.html" %}
 
   <div class="painel">

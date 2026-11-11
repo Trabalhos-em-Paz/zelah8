@@ -493,3 +493,8 @@ button:disabled, .botao--principal:disabled {
 .tabela-simples th { font-size: .85rem; color: var(--tinta-suave); font-weight: 600; }
 .tabela-simples td a { display: inline-flex; align-items: center; min-height: 44px; }
 .linha--reincidente td { background: #fdf3f2; }
+
+/* ---------- Material usado na OS (RF15) ---------- */
+.consumos { list-style: none; margin: 0 0 12px; padding: 0; }
+.consumos li { padding: 6px 0; border-bottom: 1px solid var(--linha); }
+.campo-curto { flex: 0 1 8rem !important; }

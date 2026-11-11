@@ -9,19 +9,29 @@ transição na ``MaquinaEstadosOS``, confere a permissão do autor na
 requisição originada da tela do morador, da coordenação ou do zelador.
 """
 import secrets
+from decimal import Decimal, InvalidOperation
 import unicodedata
 import uuid
 
 from datetime import timedelta
 
 from django.db import IntegrityError, transaction
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q, Sum
 from django.utils import timezone
 
 from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
 from .excecoes import AcaoNaoPermitida, DadosInvalidos, TransicaoInvalida
 from .maquina_estados import MaquinaEstadosOS
-from .models import EnvioIdempotente, HistoricoStatus, Observacao, OrdemServico, Usuario
+from .models import (
+    AlertaFaltaMaterial,
+    ConsumoMaterial,
+    EnvioIdempotente,
+    HistoricoStatus,
+    Material,
+    Observacao,
+    OrdemServico,
+    Usuario,
+)
 
 
 class GeradorProtocolo:
@@ -422,6 +432,55 @@ class ExecucaoIdempotente:
                     raise DadosInvalidos("Esta chave de envio já foi usada em outra ação.")
                 return None, True
             return funcao(), False
+
+
+class MaterialService:
+    """
+    Serviço de Materiais da arquitetura (Figura 1 do Lab 03): consumo por OS
+    (RF15) e sinalização de falta (RF16). O controle de estoque com saldo por
+    item está fora da versão 1 (Lab 03, seção 3, suposição 4).
+    """
+
+    # Status em que faz sentido registrar material: com o atendimento em curso
+    # ou logo depois do check (o zelador costuma anotar ao terminar).
+    STATUS_COM_CONSUMO = (StatusOS.EM_ANDAMENTO, StatusOS.AGUARDANDO_MATERIAL, StatusOS.CONCLUIDO)
+    QUANTIDADE_MAXIMA = Decimal("9999")
+
+    @classmethod
+    def _quantidade(cls, valor):
+        try:
+            quantidade = Decimal(str(valor)).quantize(Decimal("0.01"))
+        except (InvalidOperation, ValueError, TypeError):
+            raise DadosInvalidos("Informe a quantidade com números, ex.: 2 ou 1,5.")
+        if quantidade <= 0 or quantidade > cls.QUANTIDADE_MAXIMA:
+            raise DadosInvalidos("A quantidade precisa ser maior que zero e no máximo 9.999.")
+        return quantidade
+
+    @classmethod
+    def registrar_consumo(cls, os_, material, quantidade, autor):
+        """
+        Registra o material usado na OS (RF15): o zelador atribuído ou a
+        coordenação. ConsumoMaterial é a classe de associação entre OS e
+        material, com um registro por par (UNIQUE no banco): registrar de novo
+        o mesmo material soma a quantidade.
+        """
+        quantidade = cls._quantidade(quantidade)
+        if not PoliticaAcesso.pode_alterar(autor, os_):
+            raise AcaoNaoPermitida("Só o zelador da OS ou a coordenação registram material.")
+        with transaction.atomic():
+            travada = OrdemServicoService._travar(os_)
+            if travada.status not in cls.STATUS_COM_CONSUMO:
+                raise TransicaoInvalida("Registre o material depois que o atendimento da OS começar.")
+            consumo, criado = ConsumoMaterial.objects.select_for_update().get_or_create(
+                ordem_servico=travada, material=material,
+                defaults={"quantidade": quantidade, "registrado_por": autor},
+            )
+            if not criado:
+                consumo.quantidade = F("quantidade") + quantidade
+                consumo.registrado_por = autor
+                consumo.save(update_fields=["quantidade", "registrado_por"])
+                consumo.refresh_from_db()
+        return consumo
 
 
 class ApartamentoService:

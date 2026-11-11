@@ -1,10 +1,11 @@
 import re
+from decimal import Decimal
 
 from django import forms
 from django.conf import settings
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
-from .models import Apartamento, OrdemServico, Usuario
+from .models import Apartamento, Material, OrdemServico, Usuario
 from .validacoes import normalizar_celular
 
 
@@ -383,3 +384,25 @@ class BuscaApartamentoForm(forms.Form):
 
     def clean_apartamento(self):
         return apartamento_digitado(self.cleaned_data.get("apartamento", ""))
+
+
+# ---------------------------------------------------------------------------
+# Materiais (RF15, RF16)
+# ---------------------------------------------------------------------------
+class MaterialChoiceField(forms.ModelChoiceField):
+    def label_from_instance(self, obj):
+        return f"{obj.nome} ({obj.unidade_medida})"
+
+
+class ConsumoForm(forms.Form):
+    """Material usado na OS (RF15). Aceita vírgula decimal: "1,5"."""
+
+    material = MaterialChoiceField(label="Material", queryset=Material.objects.none(), empty_label="Selecione o material")
+    quantidade = forms.DecimalField(
+        label="Quantidade", min_value=Decimal("0.01"), max_value=Decimal("9999"), max_digits=10, decimal_places=2,
+        localize=True, widget=forms.TextInput(attrs={"inputmode": "decimal", "placeholder": "Ex.: 2"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["material"].queryset = Material.objects.order_by("nome")
