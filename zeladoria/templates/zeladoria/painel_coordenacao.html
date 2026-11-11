@@ -57,6 +57,7 @@
         {% for os in pagina.object_list %}
           <tr>
             <td data-rotulo="Protocolo"><a class="lista-os__protocolo" href="{% url 'detalhe_os' os.protocolo %}">{{ os.protocolo }}</a>
+              {% if os.origem == "TERCEIRO" %}<span class="selo selo--neutro" title="Relatada por {{ os.nome_terceiro }}">Terceiro</span>{% endif %}
               <span class="tabela-os__resumo">{{ os.descricao|truncatechars:70 }}</span></td>
             <td data-rotulo="Apartamento"><a href="{% url 'historico_apartamento' os.apartamento.bloco os.apartamento.numero %}">{{ os.apartamento }}</a>{% if os.apartamento.restricao_financeira %}
               <span class="selo selo--alerta" title="Unidade com restrição financeira (RF13)">Restrição financeira</span>{% endif %}</td>

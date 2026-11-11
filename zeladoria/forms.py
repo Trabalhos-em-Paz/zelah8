@@ -421,3 +421,41 @@ class FaltaMaterialForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["material"].queryset = Material.objects.order_by("nome")
+
+
+# ---------------------------------------------------------------------------
+# OS relatada por terceiro (RF12)
+# ---------------------------------------------------------------------------
+class OSTerceiroForm(AberturaOSForm):
+    """
+    A coordenação registra uma OS relatada por quem não tem conta (RF12).
+    Reaproveita as regras da abertura pelo morador (AberturaOSForm) e
+    acrescenta o apartamento, quem relatou e, opcionalmente, a prioridade.
+    """
+
+    field_order = ["apartamento", "nome_terceiro", "categoria", "descricao", "disponibilidade", "prioridade"]
+
+    apartamento = forms.CharField(
+        label="Apartamento", max_length=10,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: B-202"}),
+    )
+    nome_terceiro = forms.CharField(
+        label="Quem relatou", max_length=120,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: Maria, faxineira do bloco B"}),
+        error_messages={"required": "Informe quem relatou o problema."},
+    )
+    prioridade = forms.ChoiceField(
+        label="Prioridade", required=False,
+        choices=[("", "Sugerir pela regra da zeladoria")] + list(OrdemServico.PRIORIDADE_CHOICES),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.order_fields(self.field_order)
+        self.fields["disponibilidade"].label = "Quando o zelador pode entrar?"
+
+    def clean_apartamento(self):
+        return apartamento_digitado(self.cleaned_data.get("apartamento", ""))
+
+    def clean_nome_terceiro(self):
+        return self.cleaned_data["nome_terceiro"].strip()

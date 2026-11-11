@@ -520,3 +520,4 @@ button:disabled, .botao--principal:disabled {
   font-weight: 700;
   text-align: center;
 }
+.selo--neutro { background: #e9edf1; color: var(--tinta-suave); border: 1px solid var(--linha); }

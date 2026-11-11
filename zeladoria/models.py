@@ -5,6 +5,7 @@ As enumerações (perfil, categoria, prioridade, status e origem) ficam em
 ``dominio.py``; aqui elas são ligadas aos campos como ``choices``.
 """
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
 from django.utils import timezone
@@ -291,6 +292,17 @@ class OrdemServico(models.Model):
 
     def __str__(self):
         return f"OS {self.protocolo} - {self.get_status_display()}"
+
+    def clean(self):
+        """
+        Origem coerente com quem abriu (RF12), validada em formulários e no Admin:
+        OS de terceiro precisa do nome de quem relatou; OS de morador, do morador.
+        """
+        super().clean()
+        if self.origem == Origem.TERCEIRO and not (self.nome_terceiro or "").strip():
+            raise ValidationError({"nome_terceiro": "Informe quem relatou o problema (ex.: Maria, faxineira)."})
+        if self.origem == Origem.MORADOR and not self.solicitante_id:
+            raise ValidationError({"solicitante": "OS aberta por morador precisa do morador solicitante."})
 
     # --- Ciclo de vida (RF07) -------------------------------------------
     # Pelo modelo de domínio, a OS conhece o próprio status e as transições

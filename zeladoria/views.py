@@ -37,6 +37,7 @@ from .forms import (
     FiltroPainelForm,
     MudancaApartamentoForm,
     ObservacaoForm,
+    OSTerceiroForm,
     PriorizacaoForm,
     RecusaForm,
     RestricaoForm,
@@ -256,6 +257,22 @@ def atribuir_os(request, protocolo):
     except RegraNegocioErro as erro:
         return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
     return responder_acao(request, os_, f"OS {os_.protocolo} atribuída a {zelador.nome}.")
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+def nova_os_terceiro(request):
+    """A coordenação registra uma OS relatada por terceiro, como a faxineira (RF12)."""
+    form = OSTerceiroForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        dados = form.cleaned_data
+        try:
+            os_ = OrdemServicoService.abrir_os_terceiro(dados, dados["apartamento"], dados["nome_terceiro"], request.user)
+        except RegraNegocioErro as erro:
+            messages.error(request, str(erro))
+        else:
+            messages.success(request, f"OS {os_.protocolo} registrada para o apartamento {os_.apartamento}, relatada por {os_.nome_terceiro}.")
+            return redirect("detalhe_os", protocolo=os_.protocolo)
+    return render(request, "zeladoria/coordenacao/nova_os.html", {"form": form})
 
 
 @perfil_requerido(Usuario.COORDENACAO)

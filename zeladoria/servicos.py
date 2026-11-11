@@ -184,6 +184,37 @@ class OrdemServicoService:
             )
         return os_
 
+    @classmethod
+    def abrir_os_terceiro(cls, dados, apartamento, nome_terceiro, autor):
+        """
+        Registra uma OS relatada por terceiro (RF12), como a faxineira, que não
+        tem conta no sistema: a coordenação lança a OS com origem TERCEIRO e o
+        nome de quem relatou. O solicitante fica vazio (multiplicidade 0..1 do
+        DER), então a OS não aparece em "Minhas OS" de nenhum morador (RNF05).
+        """
+        cls._exigir_coordenacao(autor, "registrar OS de terceiros")
+        nome_terceiro = (nome_terceiro or "").strip()
+        if not nome_terceiro:
+            raise DadosInvalidos("Informe quem relatou o problema (ex.: Maria, faxineira).")
+        prioridade = dados.get("prioridade") or SugestorPrioridade.sugerir(dados["categoria"], dados["descricao"])
+        with transaction.atomic():
+            os_ = OrdemServico.objects.create(
+                protocolo=GeradorProtocolo.gerar(),
+                apartamento=apartamento,
+                solicitante=None,
+                origem=Origem.TERCEIRO,
+                nome_terceiro=nome_terceiro[:120],
+                categoria=dados["categoria"],
+                prioridade=prioridade,
+                status=cls.STATUS_INICIAL,
+                descricao=dados["descricao"],
+                disponibilidade=dados["disponibilidade"],
+            )
+            HistoricoStatus.objects.create(
+                ordem_servico=os_, alterado_por=autor, status_anterior=None, status_novo=cls.STATUS_INICIAL,
+            )
+        return os_
+
     # ------------------------------------------------------------------
     # Ciclo de status (RF07, T13)
     # ------------------------------------------------------------------

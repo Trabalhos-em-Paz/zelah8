@@ -180,10 +180,11 @@ class OrdemServicoTests(BaseModelTestCase):
         os_ = OrdemServico(
             protocolo="ZH8-0002", apartamento=self.ap, origem="MORADOR",
             categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
-            descricao="", disponibilidade="manhã",
+            descricao="", disponibilidade="manhã", solicitante=self.morador,
         )
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as erro:
             os_.full_clean()
+        self.assertIn("descricao", erro.exception.message_dict)
 
     def test_enumeracoes_invalidas_rejeitadas_na_validacao(self):
         """CT-M14: status, categoria, prioridade e origem fora do domínio são rejeitados."""
@@ -198,11 +199,12 @@ class OrdemServicoTests(BaseModelTestCase):
                 os_ = OrdemServico(
                     protocolo=f"ZH8-{campo}"[:20], apartamento=self.ap, origem="MORADOR",
                     categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
-                    descricao="d", disponibilidade="manhã",
+                    descricao="d", disponibilidade="manhã", solicitante=self.morador,
                 )
                 setattr(os_, campo, valor)
-                with self.assertRaises(ValidationError):
+                with self.assertRaises(ValidationError) as erro:
                     os_.full_clean()
+                self.assertIn(campo, erro.exception.message_dict)
 
     def test_excluir_zelador_mantem_os(self):
         """CT-M15: excluir o zelador não apaga a OS (SET_NULL)."""

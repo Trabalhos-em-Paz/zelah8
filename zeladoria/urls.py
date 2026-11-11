@@ -24,6 +24,9 @@ urlpatterns = [
     path("os/<str:protocolo>/", views.detalhe_os, name="detalhe_os"),
     # Painel da coordenação (T11)
     path("coordenacao/", views.painel_coordenacao, name="painel_coordenacao"),
+    # OS relatada por terceiro (RF12 — incremento 3). O endereço não contém
+    # "/os/nova/", que é a abertura pelo morador.
+    path("coordenacao/nova-os/", views.nova_os_terceiro, name="nova_os_terceiro"),
     # Categorizar e atribuir (T12 — RF04, RF05)
     path("coordenacao/os/<str:protocolo>/categorizar/", views.categorizar_os, name="categorizar_os"),
     path("coordenacao/os/<str:protocolo>/atribuir/", views.atribuir_os, name="atribuir_os"),
