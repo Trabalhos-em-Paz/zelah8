@@ -206,9 +206,15 @@ class FiltroPainelForm(forms.Form):
         widget=forms.TextInput(attrs={"placeholder": "Ex.: A-101"}),
     )
     zelador = forms.ChoiceField(label="Zelador", required=False)
+    prioridade = forms.ChoiceField(label="Prioridade", required=False)
+    ordem = forms.ChoiceField(
+        label="Ordenar por", required=False,
+        choices=[("", "Mais recentes"), ("prioridade", "Mais urgentes primeiro")],
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["prioridade"].choices = [("", "Todas")] + list(OrdemServico.PRIORIDADE_CHOICES)
         self.fields["status"].choices = [("", "Todos")] + list(OrdemServico.STATUS_CHOICES)
         self.fields["categoria"].choices = [("", "Todas")] + list(OrdemServico.CATEGORIA_CHOICES)
         self.fields["bloco"].choices = [("", "Todos")] + list(Apartamento.BLOCO_CHOICES)
@@ -240,6 +246,8 @@ class FiltroPainelForm(forms.Form):
             consulta = consulta.por_status(dados["status"])
         if dados.get("categoria"):
             consulta = consulta.por_categoria(dados["categoria"])
+        if dados.get("prioridade"):
+            consulta = consulta.filter(prioridade=dados["prioridade"])
         if dados.get("bloco"):
             consulta = consulta.por_bloco(dados["bloco"])
         if dados.get("apartamento"):
@@ -253,7 +261,11 @@ class FiltroPainelForm(forms.Form):
 
     @property
     def tem_filtro(self):
-        return any(self.data.get(campo) for campo in self.fields)
+        return any(self.data.get(campo) for campo in self.fields if campo != "ordem")
+
+    @property
+    def por_prioridade(self):
+        return self.data.get("ordem") == "prioridade"
 
 
 # ---------------------------------------------------------------------------
@@ -278,6 +290,8 @@ class CategorizacaoForm(forms.Form):
     """
 
     categoria = forms.ChoiceField(label="Categoria", choices=OrdemServico.CATEGORIA_CHOICES)
+    # Opcional: sem ela a prioridade sugerida na abertura é mantida (RF06).
+    prioridade = forms.ChoiceField(label="Prioridade", choices=OrdemServico.PRIORIDADE_CHOICES, required=False)
     zelador = ZeladorChoiceField(
         label="Atribuir a", queryset=Usuario.objects.none(), required=False,
         empty_label="Atribuir depois",
@@ -299,3 +313,9 @@ class AtribuicaoForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["zelador"].queryset = zeladores_ativos()
+
+
+class PriorizacaoForm(forms.Form):
+    """Prioridade da OS conforme urgência e tipo (RF06)."""
+
+    prioridade = forms.ChoiceField(label="Prioridade", choices=OrdemServico.PRIORIDADE_CHOICES)

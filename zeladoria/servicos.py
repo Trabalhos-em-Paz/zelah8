@@ -9,6 +9,7 @@ transição na ``MaquinaEstadosOS``, confere a permissão do autor na
 requisição originada da tela do morador, da coordenação ou do zelador.
 """
 import secrets
+import unicodedata
 import uuid
 
 from django.db import IntegrityError, transaction
@@ -88,14 +89,55 @@ class PoliticaAcesso:
         return False
 
 
+class SugestorPrioridade:
+    """
+    Sugere a prioridade de uma OS pela regra de negócio do Documento de
+    Requisitos (Lab 02, seção 2.4) — RF06:
+
+    - demandas hidráulicas e elétricas urgentes (cano estourado, esgoto
+      vazando, chuveiro queimado...) têm prioridade IMEDIATA;
+    - instalações de menor complexidade (mudança de móvel, prateleira,
+      cabide...) têm prioridade BAIXA;
+    - o restante fica MÉDIA.
+
+    É só uma sugestão aplicada na abertura, para que uma emergência apareça
+    no topo do painel na hora; a coordenação confirma ou muda a prioridade
+    (OrdemServicoService.priorizar). As palavras são comparadas sem acentos
+    e sem diferenciar maiúsculas.
+    """
+
+    URGENTES = (
+        "estour", "esgoto", "alag", "inund", "jorr", "curto", "faisca", "fumaca",
+        "choque", "queimad", "cheiro de queimado", "sem energia", "sem luz", "sem agua",
+    )
+    BAIXA_COMPLEXIDADE = (
+        "prateleira", "cabide", "movel", "moveis", "quadro", "suporte", "cortina", "varal", "gancho",
+    )
+
+    @staticmethod
+    def normalizar(texto):
+        """Minúsculas e sem acentos: "Faísca" -> "faisca"."""
+        decomposto = unicodedata.normalize("NFKD", (texto or "").lower())
+        return "".join(c for c in decomposto if not unicodedata.combining(c))
+
+    @classmethod
+    def sugerir(cls, categoria, descricao):
+        texto = cls.normalizar(descricao)
+        if categoria in (Categoria.HIDRAULICA, Categoria.ELETRICA) and any(p in texto for p in cls.URGENTES):
+            return Prioridade.IMEDIATA
+        if categoria == Categoria.INSTALACAO and any(p in texto for p in cls.BAIXA_COMPLEXIDADE):
+            return Prioridade.BAIXA
+        return Prioridade.MEDIA
+
+
 class OrdemServicoService:
     """Operações sobre a OS que envolvem mais de uma regra de negócio."""
 
     STATUS_INICIAL = StatusOS.RECEBIDO
     # OS aberta pelo próprio morador no site (RF12 trata a aberta por terceiro).
     ORIGEM_MORADOR = Origem.MORADOR
-    # A prioridade é definida pela coordenação (RF06, incremento 2).
-    # Até lá, toda OS aberta pelo morador nasce com prioridade média.
+    # A prioridade nasce da regra de negócio (SugestorPrioridade, RF06) e a
+    # coordenação confirma ou muda depois. MÉDIA quando a regra não se aplica.
     PRIORIDADE_PADRAO = Prioridade.MEDIA
 
     # ------------------------------------------------------------------
@@ -116,7 +158,7 @@ class OrdemServicoService:
                 solicitante=solicitante,
                 origem=cls.ORIGEM_MORADOR,
                 categoria=dados["categoria"],
-                prioridade=cls.PRIORIDADE_PADRAO,
+                prioridade=SugestorPrioridade.sugerir(dados["categoria"], dados["descricao"]),
                 status=cls.STATUS_INICIAL,
                 descricao=dados["descricao"],
                 disponibilidade=dados["disponibilidade"],
@@ -267,6 +309,27 @@ class OrdemServicoService:
             travada.save(update_fields=["zelador"])
             if travada.status == StatusOS.AGUARDANDO_ANALISE:
                 cls._transicionar(travada, StatusOS.EM_ANDAMENTO, autor)
+        os_.refresh_from_db()
+        return os_
+
+    # ------------------------------------------------------------------
+    # Priorização (RF06 — incremento 2)
+    # ------------------------------------------------------------------
+    @classmethod
+    def priorizar(cls, os_, prioridade, autor):
+        """
+        A coordenação define a prioridade conforme urgência e tipo (RF06).
+        Vale para qualquer OS ainda aberta e não muda o status.
+        """
+        cls._exigir_coordenacao(autor, "priorizar a OS")
+        if prioridade not in Prioridade.values:
+            raise DadosInvalidos("Escolha uma das prioridades: imediata, alta, média ou baixa.")
+        with transaction.atomic():
+            travada = cls._travar(os_)
+            cls._exigir_aberta(travada)
+            if travada.prioridade != prioridade:
+                travada.prioridade = prioridade
+                travada.save(update_fields=["prioridade"])
         os_.refresh_from_db()
         return os_
 

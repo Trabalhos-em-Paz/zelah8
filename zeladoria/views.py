@@ -32,6 +32,7 @@ from .forms import (
     CategorizacaoForm,
     FiltroPainelForm,
     MudancaApartamentoForm,
+    PriorizacaoForm,
 )
 from .models import OrdemServico, Usuario
 from .servicos import ExecucaoIdempotente, MoradiaService, OrdemServicoService, PoliticaAcesso
@@ -161,6 +162,8 @@ def detalhe_os(request, protocolo):
             initial={"categoria": os_.categoria}, auto_id="cat_%s"
         )
         contexto["form_atribuicao"] = AtribuicaoForm(initial={"zelador": os_.zelador_id}, auto_id="atr_%s")
+        contexto["form_prioridade"] = PriorizacaoForm(initial={"prioridade": os_.prioridade}, auto_id="pri_%s")
+        contexto["form_categorizacao"].initial["prioridade"] = os_.prioridade
     return render(request, "zeladoria/detalhe_os.html", contexto)
 
 
@@ -180,6 +183,8 @@ def categorizar_os(request, protocolo):
         # Categorizar e atribuir juntos: ou as duas mudanças valem, ou nenhuma.
         with transaction.atomic():
             OrdemServicoService.categorizar(os_, form.cleaned_data["categoria"], request.user)
+            if form.cleaned_data.get("prioridade"):
+                OrdemServicoService.priorizar(os_, form.cleaned_data["prioridade"], request.user)
             if zelador:
                 OrdemServicoService.atribuir(os_, zelador, request.user)
     except RegraNegocioErro as erro:
@@ -205,6 +210,21 @@ def atribuir_os(request, protocolo):
     except RegraNegocioErro as erro:
         return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
     return responder_acao(request, os_, f"OS {os_.protocolo} atribuída a {zelador.nome}.")
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def priorizar_os(request, protocolo):
+    """Define a prioridade conforme urgência e tipo (RF06)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = PriorizacaoForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    try:
+        OrdemServicoService.priorizar(os_, form.cleaned_data["prioridade"], request.user)
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    return responder_acao(request, os_, f"Prioridade da OS {os_.protocolo}: {os_.get_prioridade_display().lower()}.")
 
 
 
@@ -280,7 +300,10 @@ def painel_coordenacao(request):
         for c, n in base_contagem.contagem_por_status().items()
     ]
 
-    pagina = Paginator(filtradas.order_by("-aberta_em", "-id"), OS_POR_PAGINA).get_page(request.GET.get("pagina"))
+    # Ordem padrão: mais recentes primeiro (CT-P01). "Mais urgentes" usa o peso
+    # da prioridade (RF06) e, na mesma prioridade, a mais antiga primeiro.
+    ordenadas = filtradas.ordenadas_por_prioridade() if form.por_prioridade else filtradas.order_by("-aberta_em", "-id")
+    pagina = Paginator(ordenadas, OS_POR_PAGINA).get_page(request.GET.get("pagina"))
     parametros = request.GET.copy()
     parametros.pop("pagina", None)
     return render(request, "zeladoria/painel_coordenacao.html", {

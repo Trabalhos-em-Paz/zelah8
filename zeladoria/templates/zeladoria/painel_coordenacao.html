@@ -26,6 +26,8 @@
     <p>{{ form.apartamento.label_tag }} {{ form.apartamento }}
       {% for erro in form.apartamento.errors %}<span class="errorlist">{{ erro }}</span>{% endfor %}</p>
     <p>{{ form.zelador.label_tag }} {{ form.zelador }}</p>
+    <p>{{ form.prioridade.label_tag }} {{ form.prioridade }}</p>
+    <p>{{ form.ordem.label_tag }} {{ form.ordem }}</p>
     <div class="acoes filtros__acoes">
       <button type="submit">Filtrar</button>
       {% if form.tem_filtro %}<a href="{% url 'painel_coordenacao' %}">Limpar filtros</a>{% endif %}
@@ -39,6 +41,7 @@
           <th scope="col">Protocolo</th>
           <th scope="col">Apartamento</th>
           <th scope="col">Categoria</th>
+          <th scope="col">Prioridade</th>
           <th scope="col">Status</th>
           <th scope="col">Zelador</th>
           <th scope="col">Aberta em</th>
@@ -51,6 +54,7 @@
               <span class="tabela-os__resumo">{{ os.descricao|truncatechars:70 }}</span></td>
             <td data-rotulo="Apartamento">{{ os.apartamento }}</td>
             <td data-rotulo="Categoria">{{ os.get_categoria_display }}</td>
+            <td data-rotulo="Prioridade"><span class="prioridade prioridade--{{ os.prioridade }}">{{ os.get_prioridade_display }}</span></td>
             <td data-rotulo="Status"><span class="status status--{{ os.status }}">{{ os.get_status_display }}</span></td>
             <td data-rotulo="Zelador">{% if os.zelador %}{{ os.zelador.nome }}{% else %}<span class="secundario">Sem zelador</span>{% endif %}</td>
             <td data-rotulo="Aberta em">{{ os.aberta_em|date:"d/m/Y H:i" }}</td>

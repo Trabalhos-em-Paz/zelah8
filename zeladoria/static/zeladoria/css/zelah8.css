@@ -353,10 +353,14 @@ form ul:not(.errorlist) { padding-left: 1.2em; }
 }
 .prioridade--IMEDIATA { background: var(--erro); color: #fff; }
 .prioridade--ALTA { background: #f9e0b5; color: #6b3a00; }
+.tabela-os .prioridade { margin-left: 0; }
 .prioridade--BAIXA { background: transparent; border: 1px solid var(--linha); color: var(--tinta-suave); }
 
 .acoes-os { border-left: 4px solid var(--azul); }
 .form-acao { margin: 0; }
+.form-acao--linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; }
+.form-acao--linha p { flex: 1 1 12rem; margin-bottom: 12px; }
+.form-acao--linha button { margin-bottom: 12px; }
 .form-acao + .form-acao, .acoes-os details { margin-top: 16px; }
 .form-acao p:last-of-type { margin-bottom: 12px; }
 

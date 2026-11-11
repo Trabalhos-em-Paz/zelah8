@@ -12,6 +12,8 @@
       {% csrf_token %}
       <p class="secundario">Confirme ou corrija a categoria informada pelo morador. Se já souber quem vai atender, escolha o zelador.</p>
       <p>{{ form_categorizacao.categoria.label_tag }} {{ form_categorizacao.categoria }}</p>
+      <p>{{ form_categorizacao.prioridade.label_tag }} {{ form_categorizacao.prioridade }}
+        <span class="helptext">Sugerida pela regra da zeladoria: hidráulica e elétrica urgentes são imediatas; instalações simples, baixas (RF06).</span></p>
       <p>{{ form_categorizacao.zelador.label_tag }} {{ form_categorizacao.zelador }}</p>
       <button type="submit">Categorizar</button>
     </form>
@@ -21,6 +23,12 @@
       {% csrf_token %}
       <p>{{ form_atribuicao.zelador.label_tag }} {{ form_atribuicao.zelador }}</p>
       <button type="submit">{% if os.zelador %}Reatribuir{% else %}Atribuir e iniciar atendimento{% endif %}</button>
+    </form>
+
+    <form method="post" action="{% url 'priorizar_os' os.protocolo %}" class="form-acao form-acao--linha">
+      {% csrf_token %}
+      <p>{{ form_prioridade.prioridade.label_tag }} {{ form_prioridade.prioridade }}</p>
+      <button type="submit" class="botao--secundario">Salvar prioridade</button>
     </form>
 
     <details class="mais-acoes">
