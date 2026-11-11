@@ -8,6 +8,9 @@ services:
     plan: free
     # Mesma região do banco no Neon (AWS us-east-1), para o site responder mais rápido.
     region: virginia
+    # O Render só troca para a versão nova quando esta rota responde 200
+    # (aplicação e banco de pé; ver zeladoria.views.saude).
+    healthCheckPath: /saude/
     envVars:
       - key: DJANGO_DEBUG
         value: "0"

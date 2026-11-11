@@ -39,4 +39,6 @@ urlpatterns = [
     # Ações de atendimento sobre a OS (zelador atribuído ou coordenação).
     # Aceitam a chave de idempotência enviada pela fila offline.
     path("os/<str:protocolo>/concluir/", views.concluir_os, name="concluir_os"),
+    # Verificação de saúde para a hospedagem e o pós-deploy (T08 — RNF06).
+    path("saude/", views.saude, name="saude"),
 ]

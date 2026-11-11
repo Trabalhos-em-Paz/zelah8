@@ -219,3 +219,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 staticfiles/
+
+# Cobertura de testes (coverage.py)
+coverage.json

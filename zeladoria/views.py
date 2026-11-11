@@ -14,7 +14,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.staticfiles import finders
 from django.core.paginator import Paginator
-from django.db import transaction
+from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -416,3 +416,22 @@ def manifesto(request):
 def offline_zelador(request):
     """Página mostrada pelo service worker quando não há rede nem cópia guardada."""
     return render(request, "zeladoria/zelador/offline.html")
+
+
+# ---------------------------------------------------------------------------
+# Verificação de saúde para a hospedagem (T08 — RNF06)
+# ---------------------------------------------------------------------------
+def saude(request):
+    """
+    Responde se a aplicação e o banco estão de pé. Usada pelo Render
+    (healthCheckPath no render.yaml), pelo job do Docker no GitHub Actions
+    (CT-D01) e pelo comando verificar_implantacao (CT-D02). Pública e sem
+    dados: não revela nada além de "ok" ou "erro".
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+            cursor.fetchone()
+    except DatabaseError:
+        return JsonResponse({"status": "erro", "banco": "indisponível"}, status=503)
+    return JsonResponse({"status": "ok", "banco": "ok"})

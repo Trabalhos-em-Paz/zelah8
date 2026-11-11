@@ -1,0 +1,5 @@
+# Testes de sistema no navegador real (zeladoria/tests/navegador.py).
+# Opcional: sem ele os casos de navegador são pulados. Depois de instalar,
+# baixe o navegador com "python -m playwright install chromium" ou use um
+# já instalado com a variável ZELAH8_NAVEGADOR=chrome (ou msedge).
+playwright>=1.44,<2

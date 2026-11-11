@@ -7,11 +7,15 @@ ENV PYTHONUNBUFFERED=1
 # Cria uma pasta chamada /app dentro do contêiner e define como local de trabalho
 WORKDIR /app
 
-# Copia o arquivo requirements.txt para o contêiner
-COPY requirements.txt /app/
+# Copia os arquivos de dependências para o contêiner
+COPY requirements.txt requirements-dev.txt /app/
 
-# Instala as bibliotecas
-RUN pip install --no-cache-dir -r requirements.txt
+# Instala as bibliotecas. As de desenvolvimento e teste (coverage, openpyxl)
+# só entram com INSTALAR_DEV=1, que o docker-compose.yml usa localmente; a
+# imagem de produção (Render) fica sem elas.
+ARG INSTALAR_DEV=0
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$INSTALAR_DEV" = "1" ]; then pip install --no-cache-dir -r requirements-dev.txt; fi
 
 # Copia o resto dos arquivos do projeto
 COPY . /app/

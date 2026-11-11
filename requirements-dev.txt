@@ -1,0 +1,4 @@
+# Ferramentas de desenvolvimento e teste. Não vão para a imagem de produção
+# (o Dockerfile só as instala com INSTALAR_DEV=1, como faz o docker compose).
+coverage>=7.4,<8        # cobertura da suíte (Lab 05, seção 10.1)
+openpyxl>=3.1,<4        # gera a planilha de testes do Lab 06 (ferramentas/planilha_testes.py)
