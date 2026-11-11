@@ -10,7 +10,7 @@ WORKDIR /app
 # Copia os arquivos de dependências para o contêiner
 COPY requirements.txt requirements-dev.txt /app/
 
-# Instala as bibliotecas. As de desenvolvimento e teste (coverage, openpyxl)
+# Instala as bibliotecas. As de desenvolvimento e teste (coverage, XlsxWriter)
 # só entram com INSTALAR_DEV=1, que o docker-compose.yml usa localmente; a
 # imagem de produção (Render) fica sem elas.
 ARG INSTALAR_DEV=0

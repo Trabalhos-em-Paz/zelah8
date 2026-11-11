@@ -222,3 +222,6 @@ staticfiles/
 
 # Cobertura de testes (coverage.py)
 coverage.json
+
+# Cobertura gerada para a planilha do Lab 06 (versionada em docs/testes/cobertura.json)
+!docs/testes/cobertura.json

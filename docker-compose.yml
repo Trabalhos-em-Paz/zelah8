@@ -20,7 +20,7 @@ services:
     build:
       context: .
       args:
-        # Instala também coverage e openpyxl (requirements-dev.txt) no contêiner local.
+        # Instala também coverage e XlsxWriter (requirements-dev.txt) no contêiner local.
         INSTALAR_DEV: "1"
     command: python manage.py runserver 0.0.0.0:8000
     volumes:
