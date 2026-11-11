@@ -114,3 +114,142 @@ class TelaZeladorTests(ZeladorTestCase):
         resp = self.client.get(reverse("painel_zelador"))
         self.assertRedirects(resp, f"{reverse('login')}?next={reverse('painel_zelador')}", fetch_redirect_response=False)
         self.assertEqual(os_.status, StatusOS.EM_ANDAMENTO)
+
+
+class CheckConclusaoTests(ZeladorTestCase):
+    """T17 — check de conclusão (RF09) e envio idempotente (RNF03)."""
+
+    JSON = {"HTTP_ACCEPT": "application/json"}
+
+    def setUp(self):
+        self.os_ = self.os_atribuida(self.ze)
+        self.url = reverse("concluir_os", args=[self.os_.protocolo])
+
+    def concluir(self, usuario=None, chave=None, json=False, follow=False, **dados):
+        if usuario:
+            self.entrar(usuario)
+        if chave:
+            dados["chave"] = chave
+        return self.client.post(self.url, dados, follow=follow, **(self.JSON if json else {}))
+
+    def test_check_conclui_a_os_atribuida(self):
+        """CT-Z03 (RF09): o "check" de conclusão em OS atribuída ao zelador a leva a CONCLUIDO.
+
+        Passos: o José abre a OS no celular e toca em "Concluir (dar o check)" (POST com a chave do formulário).
+        Esperado: volta para Minhas OS com a mensagem de conclusão; a OS fica CONCLUIDO, com concluida_em e histórico de autoria do José.
+        """
+        self.entrar(self.ze)
+        tela = self.client.get(reverse("detalhe_os_zelador", args=[self.os_.protocolo]))
+        self.assertContains(tela, self.url)
+        chave = str(tela.context["chave_envio"])
+        resp = self.concluir(chave=chave, proximo=reverse("painel_zelador"), follow=True)
+        self.assertRedirects(resp, reverse("painel_zelador"))
+        self.assertContains(resp, "concluída. Bom trabalho!")
+        self.os_.refresh_from_db()
+        self.assertEqual(self.os_.status, StatusOS.CONCLUIDO)
+        self.assertIsNotNone(self.os_.concluida_em)
+        ultimo = self.os_.historicos.order_by("-id").first()
+        self.assertEqual((ultimo.status_novo, ultimo.alterado_por), (StatusOS.CONCLUIDO, self.ze))
+
+    def test_check_em_os_nao_atribuida_e_recusado(self):
+        """CT-Z04 (RF09, RNF05): o "check" em OS não atribuída ao zelador é recusado.
+
+        Passos: o Carlos envia o check da OS do José; a Ana (dona da OS) envia o mesmo check.
+        Esperado: 404 para o Carlos (a OS não existe para ele) e 403 para a Ana; a OS continua EM_ANDAMENTO.
+        """
+        self.assertEqual(self.concluir(self.carlos).status_code, 404)
+        resp = self.concluir(self.ana, json=True)
+        self.assertEqual(resp.status_code, 403)
+        self.assertFalse(resp.json()["ok"])
+        self.os_.refresh_from_db()
+        self.assertEqual(self.os_.status, StatusOS.EM_ANDAMENTO)
+
+    def test_reenvio_com_a_mesma_chave_registra_uma_vez(self):
+        """CT-Z05 (RF09, RNF03): o reenvio do mesmo "check" (mesma chave de idempotência) gera um único registro.
+
+        Passos: enviar o check duas vezes com a mesma chave, como a fila faz quando a resposta se perde; usar a mesma chave em outra OS; enviar uma chave malformada.
+        Esperado: as duas primeiras respostas são 200 (a segunda com repetido=true), há 1 registro de conclusão e 1 envio gravado; a chave reaproveitada e a malformada recebem 400.
+        """
+        from zeladoria.models import EnvioIdempotente
+
+        chave = "6f1c2f3e-8a4b-4c5d-9e6f-7a8b9c0d1e2f"
+        primeira = self.concluir(self.ze, chave=chave, json=True)
+        segunda = self.concluir(chave=chave, json=True)
+        self.assertEqual((primeira.status_code, segunda.status_code), (200, 200))
+        self.assertEqual((primeira.json()["repetido"], segunda.json()["repetido"]), (False, True))
+        self.assertEqual(segunda.json()["status"], StatusOS.CONCLUIDO)
+        self.assertEqual(self.os_.historicos.filter(status_novo=StatusOS.CONCLUIDO).count(), 1)
+        self.assertEqual(EnvioIdempotente.objects.filter(chave=chave).count(), 1)
+
+        outra = self.os_atribuida(self.ze)
+        resp = self.client.post(reverse("concluir_os", args=[outra.protocolo]), {"chave": chave}, **self.JSON)
+        self.assertEqual(resp.status_code, 400)
+        self.assertIn("já foi usada", resp.json()["erro"])
+        resp = self.client.post(reverse("concluir_os", args=[outra.protocolo]), {"chave": "abc"}, **self.JSON)
+        self.assertEqual(resp.status_code, 400)
+        outra.refresh_from_db()
+        self.assertEqual(outra.status, StatusOS.EM_ANDAMENTO)
+
+    def test_contrato_json_da_fila(self):
+        """CT-Z11 (RNF03): as respostas dizem à fila o que fazer: 401 sem sessão, 409 quando a OS já mudou; o POST comum continua funcionando.
+
+        Passos: enviar o check sem login pedindo JSON; concluir pela coordenação; reenviar o check do José com outra chave; enviar sem JavaScript (sem chave) numa OS nova, duas vezes.
+        Esperado: 401 com ok=false; a coordenação conclui (200); o reenvio recebe 409 com a explicação; o POST comum conclui na primeira vez e mostra o erro na segunda.
+        """
+        self.client.logout()
+        resp = self.client.post(self.url, {"chave": "11111111-2222-4333-8444-555555555555"}, **self.JSON)
+        self.assertEqual(resp.status_code, 401)
+        self.assertEqual(resp["Content-Type"], "application/json")
+        self.assertFalse(resp.json()["ok"])
+
+        self.assertEqual(self.concluir(self.ivonete, json=True).status_code, 200)
+        resp = self.concluir(self.ze, chave="22222222-3333-4444-8555-666666666666", json=True)
+        self.assertEqual(resp.status_code, 409)
+        self.assertIn("não pode mais mudar de status", resp.json()["erro"])
+
+        nova = self.os_atribuida(self.ze)
+        url = reverse("concluir_os", args=[nova.protocolo])
+        self.assertContains(self.client.post(url, follow=True), "concluída. Bom trabalho!")
+        self.assertContains(self.client.post(url, follow=True), "não pode mais mudar de status")
+
+
+class FuncionamentoSemRedeTests(ZeladorTestCase):
+    """T17 — service worker, manifesto e página de reserva (RNF03)."""
+
+    def test_service_worker_manifesto_e_pagina_offline(self):
+        """CT-Z12 (RNF03, RNF01): o service worker, o manifesto e a página sem conexão são servidos corretamente.
+
+        Passos: pedir /zelador/sw.js, /zelador/manifest.webmanifest e /zelador/offline/ sem login.
+        Esperado: o service worker é JavaScript sem cache HTTP, com a versão e os arquivos a guardar; o manifesto tem escopo /zelador/; a página offline abre (200).
+        """
+        resp = self.client.get(reverse("service_worker"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp["Content-Type"].startswith("application/javascript"))
+        self.assertEqual(resp["Cache-Control"], "no-cache")
+        corpo = resp.content.decode()
+        for trecho in ("zeladoria/css/zelah8.css", "zeladoria/js/fila-offline.js", reverse("offline_zelador")):
+            self.assertIn(trecho, corpo)
+        self.assertRegex(corpo, r'var VERSAO = "[0-9a-f]{12}";')
+
+        manifesto = self.client.get(reverse("manifesto"))
+        self.assertEqual(manifesto["Content-Type"], "application/manifest+json")
+        dados = manifesto.json()
+        self.assertEqual((dados["scope"], dados["start_url"]), (reverse("painel_zelador"),) * 2)
+
+        self.assertContains(self.client.get(reverse("offline_zelador")), "Sem conexão")
+
+    def test_fila_so_na_tela_do_zelador(self):
+        """CT-Z13 (RNF03, RNF05): as páginas do zelador carregam a fila e registram o service worker; as do morador não.
+
+        Passos: abrir Minhas OS como zelador e como morador.
+        Esperado: no zelador aparecem fila-offline.js, o registro do service worker, o manifesto e o aviso de pendências; no morador, nada disso.
+        """
+        self.entrar(self.ze)
+        resp = self.client.get(reverse("painel_zelador"))
+        for trecho in ("zeladoria/js/fila-offline.js", reverse("service_worker"), reverse("manifesto"),
+                       'id="fila-aviso"', f'data-usuario="{self.ze.pk}"'):
+            self.assertContains(resp, trecho)
+        self.entrar(self.ana)
+        resp = self.client.get(reverse("minhas_os"))
+        for trecho in ("fila-offline.js", reverse("service_worker"), 'id="fila-aviso"'):
+            self.assertNotContains(resp, trecho)

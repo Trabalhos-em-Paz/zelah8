@@ -31,4 +31,12 @@ urlpatterns = [
     # service worker da T17: só essas páginas ficam disponíveis sem rede.
     path("zelador/", views.painel_zelador, name="painel_zelador"),
     path("zelador/os/<str:protocolo>/", views.detalhe_os_zelador, name="detalhe_os_zelador"),
+    # Funcionamento sem rede (T17 — RNF03): service worker, manifesto e
+    # página de reserva. Antes de "zelador/os/..." não há conflito: são fixos.
+    path("zelador/sw.js", views.service_worker, name="service_worker"),
+    path("zelador/manifest.webmanifest", views.manifesto, name="manifesto"),
+    path("zelador/offline/", views.offline_zelador, name="offline_zelador"),
+    # Ações de atendimento sobre a OS (zelador atribuído ou coordenação).
+    # Aceitam a chave de idempotência enviada pela fila offline.
+    path("os/<str:protocolo>/concluir/", views.concluir_os, name="concluir_os"),
 ]

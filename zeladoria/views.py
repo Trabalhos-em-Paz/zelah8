@@ -5,11 +5,14 @@ de aplicação (servicos.py) e escolhe o template ou a resposta JSON.
 As views não aplicam regras de negócio: visibilidade passa pela
 PoliticaAcesso e toda mudança na OS passa pelo OrdemServicoService.
 """
+import hashlib
+import uuid
 from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.staticfiles import finders
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.http import JsonResponse
@@ -19,7 +22,7 @@ from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .autorizacao import perfil_requerido
+from .autorizacao import login_requerido_json, perfil_requerido
 from .dominio import StatusOS
 from .excecoes import RegraNegocioErro
 from .forms import (
@@ -31,7 +34,7 @@ from .forms import (
     MudancaApartamentoForm,
 )
 from .models import OrdemServico, Usuario
-from .servicos import MoradiaService, OrdemServicoService, PoliticaAcesso
+from .servicos import ExecucaoIdempotente, MoradiaService, OrdemServicoService, PoliticaAcesso
 
 
 # ---------------------------------------------------------------------------
@@ -326,4 +329,90 @@ def _render_os_zelador(request, os_):
     return render(request, "zeladoria/zelador/detalhe.html", {
         "os": os_,
         "historico": historico_da_os(os_, request.user),
+        # Chave de idempotência do formulário (T17). A fila offline gera
+        # outra a cada envio; sem JavaScript, cada carga da página tem a sua.
+        "chave_envio": uuid.uuid4(),
     })
+
+
+@login_requerido_json
+@require_POST
+def concluir_os(request, protocolo):
+    """
+    O "check" de conclusão (RF09): EM_ANDAMENTO -> CONCLUIDO, pelo zelador
+    atribuído ou pela coordenação. Idempotente pela chave de envio (RNF03):
+    o reenvio da fila offline não grava a conclusão duas vezes (CT-Z05).
+    """
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    try:
+        _, repetido = ExecucaoIdempotente.executar(
+            request.POST.get("chave"), request.user, os_, "concluir",
+            lambda: OrdemServicoService.concluir(os_, request.user),
+        )
+    except RegraNegocioErro as erro:
+        os_.refresh_from_db()
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    os_.refresh_from_db()
+    if repetido:
+        mensagem = f"A conclusão da OS do apartamento {os_.apartamento} já estava registrada."
+    else:
+        mensagem = f"OS do apartamento {os_.apartamento} concluída. Bom trabalho!"
+    return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+# ---------------------------------------------------------------------------
+# Funcionamento sem rede da tela do zelador (T17 — RNF03)
+# ---------------------------------------------------------------------------
+# Arquivos guardados no celular pelo service worker. Se o conteúdo de algum
+# mudar, a versão muda e o celular baixa a nova versão na próxima visita.
+ARQUIVOS_OFFLINE = ("zeladoria/css/zelah8.css", "zeladoria/js/fila-offline.js", "zeladoria/img/icone.svg")
+
+
+def versao_offline():
+    """Resumo (hash) do conteúdo dos arquivos guardados pelo service worker."""
+    resumo = hashlib.sha256()
+    for nome in ARQUIVOS_OFFLINE:
+        caminho = finders.find(nome)
+        if caminho:
+            with open(caminho, "rb") as arquivo:
+                resumo.update(arquivo.read())
+    return resumo.hexdigest()[:12]
+
+
+def service_worker(request):
+    """
+    Service worker da tela do zelador, em /zelador/sw.js para que o escopo
+    seja /zelador/ (só as páginas do zelador funcionam sem rede). É público:
+    o navegador o busca para checar atualizações mesmo sem sessão.
+    """
+    resposta = render(
+        request, "zeladoria/zelador/sw.js",
+        {"versao": versao_offline(), "arquivos": ARQUIVOS_OFFLINE},
+        content_type="application/javascript; charset=utf-8",
+    )
+    resposta["Cache-Control"] = "no-cache"
+    return resposta
+
+
+def manifesto(request):
+    """Manifesto do aplicativo web: permite "Adicionar à tela inicial" no celular."""
+    from django.templatetags.static import static
+
+    dados = {
+        "name": "ZelaH8 — Zeladoria do H8",
+        "short_name": "ZelaH8",
+        "description": "Ordens de serviço atribuídas ao zelador.",
+        "start_url": reverse("painel_zelador"),
+        "scope": reverse("painel_zelador"),
+        "display": "standalone",
+        "background_color": "#f3f5f7",
+        "theme_color": "#1c2733",
+        "lang": "pt-BR",
+        "icons": [{"src": static("zeladoria/img/icone.svg"), "sizes": "any", "type": "image/svg+xml"}],
+    }
+    return JsonResponse(dados, content_type="application/manifest+json", json_dumps_params={"ensure_ascii": False})
+
+
+def offline_zelador(request):
+    """Página mostrada pelo service worker quando não há rede nem cópia guardada."""
+    return render(request, "zeladoria/zelador/offline.html")

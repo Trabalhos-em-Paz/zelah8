@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="ZelaH8">
+  <!-- Ícone do ZelaH8 para a tela inicial do celular (manifesto da T17). -->
+  <rect width="512" height="512" rx="96" fill="#1c2733"/>
+  <rect x="0" y="420" width="512" height="28" fill="#f2b705"/>
+  <text x="256" y="318" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="210" font-weight="700" fill="#ffffff">H8</text>
+</svg>

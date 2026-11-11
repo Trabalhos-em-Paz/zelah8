@@ -391,3 +391,31 @@ class MudancaApartamento(models.Model):
 
     def __str__(self):
         return f"{self.usuario.nome}: {self.apartamento_anterior or '—'} → {self.apartamento_novo}"
+
+
+class EnvioIdempotente(models.Model):
+    """
+    Ações já processadas, identificadas pela chave que o celular gera para
+    cada envio (RNF03, T17). Extensão do DER prevista no Lab 03 ("API
+    idempotente, de modo que o reenvio de uma atualização não registre o
+    mesmo check duas vezes").
+
+    A fila offline do zelador reenvia a mesma ação até receber resposta; se a
+    primeira tentativa chegou ao servidor e só a resposta se perdeu, o
+    reenvio encontra a chave aqui e não aplica a ação de novo (CT-Z05).
+    """
+
+    chave = models.UUIDField(unique=True)
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='+')
+    ordem_servico = models.ForeignKey(OrdemServico, on_delete=models.CASCADE, related_name='envios')
+    # Nome da ação (ex.: "concluir"), para recusar a mesma chave em outra ação.
+    acao = models.CharField(max_length=30)
+    recebido_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'envio_idempotente'
+        verbose_name = 'envio idempotente'
+        verbose_name_plural = 'envios idempotentes'
+
+    def __str__(self):
+        return f"{self.acao} {self.ordem_servico.protocolo} ({self.chave})"

@@ -28,6 +28,19 @@
     </dl>
   </div>
 
+  {% if os.status == "EM_ANDAMENTO" %}
+    {# Ação principal (RF09): o "check" de conclusão. data-offline põe o envio na fila local (T17). #}
+    <form method="post" action="{% url 'concluir_os' os.protocolo %}" class="acao-principal"
+          data-offline data-unico
+          data-confirmar="Confirmar a conclusão da OS do apartamento {{ os.apartamento }}?"
+          data-texto-pendente="Check salvo no celular: será enviado quando a rede voltar">
+      {% csrf_token %}
+      <input type="hidden" name="chave" value="{{ chave_envio }}">
+      <input type="hidden" name="proximo" value="{% url 'painel_zelador' %}">
+      <button type="submit" class="botao--principal">Concluir (dar o check)</button>
+    </form>
+  {% endif %}
+
 
   <div class="painel">
     <h2>Andamento</h2>

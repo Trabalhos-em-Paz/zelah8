@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#1c2733">
   <title>{% block titulo %}ZelaH8{% endblock %} | ZelaH8</title>
   <link rel="stylesheet" href="{% static 'zeladoria/css/zelah8.css' %}">
+  {% if user.eh_zelador %}<link rel="manifest" href="{% url 'manifesto' %}">{% endif %}
 </head>
-<body>
+<body{% if user.is_authenticated %} data-usuario="{{ user.pk }}"{% endif %}>
   <header class="topo">
     <div class="topo__barra">
       <a class="marca" href="{% url 'inicio' %}">ZelaH8</a>
@@ -40,6 +41,10 @@
   </header>
 
   <main class="conteudo">
+    {% if user.eh_zelador %}
+      {# Preenchido pela fila offline (T17) quando há envios salvos no celular. #}
+      <p id="fila-aviso" class="aviso-fila" role="status" hidden></p>
+    {% endif %}
     {% if messages %}
       <ul class="mensagens">
         {% for message in messages %}
@@ -49,5 +54,16 @@
     {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
+  {% if user.eh_zelador %}
+    {# Tela do zelador sem rede (T17 — RNF03): fila de envios e service worker. #}
+    <script src="{% static 'zeladoria/js/fila-offline.js' %}"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "{% url 'painel_zelador' %}" })
+          .catch(function () { /* sem service worker a tela segue funcionando online */ });
+      }
+    </script>
+  {% endif %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

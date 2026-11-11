@@ -9,14 +9,15 @@ transição na ``MaquinaEstadosOS``, confere a permissão do autor na
 requisição originada da tela do morador, da coordenação ou do zelador.
 """
 import secrets
+import uuid
 
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
 from .excecoes import AcaoNaoPermitida, DadosInvalidos, TransicaoInvalida
 from .maquina_estados import MaquinaEstadosOS
-from .models import HistoricoStatus, OrdemServico, Usuario
+from .models import EnvioIdempotente, HistoricoStatus, OrdemServico, Usuario
 
 
 class GeradorProtocolo:
@@ -286,6 +287,54 @@ class OrdemServicoService:
             cls._transicionar(travada, StatusOS.RECUSADO, autor)
         os_.refresh_from_db()
         return os_
+
+
+class ExecucaoIdempotente:
+    """
+    Executa uma ação sobre a OS uma única vez por chave de envio (RNF03, T17).
+
+    O celular do zelador gera uma chave (UUID) para cada ação e a reenvia até
+    receber resposta. Fluxo, tudo na mesma transação:
+
+    1. grava a chave em ``envio_idempotente`` (UNIQUE no banco);
+    2. se a chave já existia, a ação não é aplicada de novo: devolve
+       ``repetido=True`` e a fila trata o envio como bem-sucedido;
+    3. se a ação falhar por regra de negócio, a transação inteira é desfeita,
+       inclusive a chave, e o erro sobe para a view.
+
+    Dois reenvios simultâneos com a mesma chave também são seguros: o segundo
+    INSERT espera o primeiro terminar e cai no caso 2.
+    """
+
+    @staticmethod
+    def validar_chave(chave):
+        """Converte o texto recebido em UUID; texto inválido é erro do cliente."""
+        try:
+            return uuid.UUID(str(chave))
+        except (TypeError, ValueError, AttributeError):
+            raise DadosInvalidos("Chave de envio inválida. Recarregue a página e tente de novo.")
+
+    @classmethod
+    def executar(cls, chave, usuario, os_, acao, funcao):
+        """
+        Roda ``funcao()`` e devolve ``(resultado, repetido)``. Sem chave (envio
+        por um navegador sem JavaScript, por exemplo), apenas executa.
+        """
+        if not chave:
+            return funcao(), False
+        chave = cls.validar_chave(chave)
+        with transaction.atomic():
+            try:
+                with transaction.atomic():  # ponto de salvamento: a falha não aborta a transação externa
+                    EnvioIdempotente.objects.create(
+                        chave=chave, usuario=usuario, ordem_servico=os_, acao=acao,
+                    )
+            except IntegrityError:
+                anterior = EnvioIdempotente.objects.get(chave=chave)
+                if (anterior.usuario_id, anterior.ordem_servico_id, anterior.acao) != (usuario.pk, os_.pk, acao):
+                    raise DadosInvalidos("Esta chave de envio já foi usada em outra ação.")
+                return None, True
+            return funcao(), False
 
 
 class MoradiaService:

@@ -15,3 +15,11 @@
   <p>Morador sem conta? <a href="{% url 'cadastro' %}">Criar conta</a></p>
 </div>
 {% endblock %}
+{% block scripts %}
+<script>
+  // Ao sair, apaga as cópias de páginas guardadas pelo service worker da
+  // tela do zelador (T17), para que outra pessoa no mesmo celular não as veja
+  // sem rede. A fila de envios pendentes é por usuário e não é apagada.
+  if (window.caches) { caches.delete("zelah8-paginas").catch(function () {}); }
+</script>
+{% endblock %}

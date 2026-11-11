@@ -405,6 +405,33 @@ form ul:not(.errorlist) { padding-left: 1.2em; }
 .cartao-os__quando { color: var(--tinta-suave); font-size: .9rem; }
 .canhoto__rodape { margin: 8px 0 0; font-size: .9rem; }
 
+/* ---------- Check de conclusão e fila offline (T17) ---------- */
+/* Ação principal: grande, verde e na largura toda, para usar com uma mão. */
+.acao-principal { margin: 0; }
+.botao--principal {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+  background: var(--ok);
+}
+.botao--principal:hover { background: #24643f; }
+button:disabled, .botao--principal:disabled {
+  background: #8a96a3;
+  cursor: default;
+}
+
+/* Aviso de envios guardados no celular, à espera da rede. */
+.aviso-fila {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  border-left: 4px solid #c46a00;
+  background: #fdf1e1;
+  font-weight: 600;
+}
+.form--pendente { opacity: .85; }
+.mensagem--info { border-color: #c46a00; background: #fdf1e1; }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
