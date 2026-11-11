@@ -25,6 +25,7 @@ class Apartamento(models.Model):
 
     class Meta:
         db_table = 'apartamento'
+        verbose_name = 'apartamento'
         unique_together = ('bloco', 'numero') # Exigência: UNIQUE (bloco, numero)
 
     def __str__(self):
@@ -94,6 +95,12 @@ class Usuario(AbstractBaseUser):
 
     class Meta:
         db_table = 'usuario'
+        verbose_name = 'usuário'
+        constraints = [
+            # DEF-01: o DER exige CHECK no banco. Os choices do Django só valem
+            # em formulários e full_clean(); um save() direto gravaria qualquer valor.
+            models.CheckConstraint(check=models.Q(perfil__in=Perfil.values), name='usuario_perfil_valido'),
+        ]
 
     def __str__(self):
         return f"{self.nome} ({self.perfil})"
@@ -228,20 +235,49 @@ class OrdemServico(models.Model):
 
     class Meta:
         db_table = 'ordem_servico'
+        verbose_name = 'ordem de serviço'
+        verbose_name_plural = 'ordens de serviço'
+        # DEF-01: domínios das enumerações garantidos pelo próprio banco (CHECK).
+        constraints = [
+            models.CheckConstraint(check=models.Q(status__in=StatusOS.values), name='ordem_servico_status_valido'),
+            models.CheckConstraint(check=models.Q(categoria__in=Categoria.values), name='ordem_servico_categoria_valida'),
+            models.CheckConstraint(check=models.Q(prioridade__in=Prioridade.values), name='ordem_servico_prioridade_valida'),
+            models.CheckConstraint(check=models.Q(origem__in=Origem.values), name='ordem_servico_origem_valida'),
+        ]
 
     def __str__(self):
         return f"OS {self.protocolo} - {self.get_status_display()}"
 
 class HistoricoStatus(models.Model):
+    """
+    Registro de cada transição de status (RF07): autor, origem, destino e data.
+    Sustenta o acompanhamento do morador (RF02), o histórico por apartamento
+    (RF14) e os relatórios (RF18).
+    """
+
     # Composição: exclusão em cascata configurada
     ordem_servico = models.ForeignKey(OrdemServico, on_delete=models.CASCADE, related_name='historicos')
+    # PROTECT: quem alterou um status não pode ser excluído (auditoria, CT-M19).
     alterado_por = models.ForeignKey(Usuario, on_delete=models.PROTECT)
-    status_anterior = models.CharField(max_length=22, null=True, blank=True) # Null na primeira criação
-    status_novo = models.CharField(max_length=22)
+    status_anterior = models.CharField(max_length=22, choices=StatusOS.choices, null=True, blank=True)  # Null na primeira criação
+    status_novo = models.CharField(max_length=22, choices=StatusOS.choices)
     alterado_em = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         db_table = 'historico_status'
+        verbose_name = 'histórico de status'
+        verbose_name_plural = 'históricos de status'
+        constraints = [
+            # DEF-01: o histórico só aceita status do domínio (o anterior pode ser nulo).
+            models.CheckConstraint(check=models.Q(status_novo__in=StatusOS.values), name='historico_status_novo_valido'),
+            models.CheckConstraint(
+                check=models.Q(status_anterior__isnull=True) | models.Q(status_anterior__in=StatusOS.values),
+                name='historico_status_anterior_valido',
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.ordem_servico.protocolo}: {self.status_anterior or '—'} → {self.status_novo}"
 
 class Observacao(models.Model):
     # Composição: exclusão em cascata configurada
@@ -252,6 +288,8 @@ class Observacao(models.Model):
 
     class Meta:
         db_table = 'observacao'
+        verbose_name = 'observação'
+        verbose_name_plural = 'observações'
 
 class Material(models.Model):
     nome = models.CharField(max_length=120, unique=True)
@@ -260,6 +298,8 @@ class Material(models.Model):
 
     class Meta:
         db_table = 'material'
+        verbose_name = 'material'
+        verbose_name_plural = 'materiais'
 
     def __str__(self):
         return self.nome
@@ -273,6 +313,8 @@ class ConsumoMaterial(models.Model):
 
     class Meta:
         db_table = 'consumo_material'
+        verbose_name = 'consumo de material'
+        verbose_name_plural = 'consumos de material'
         # Classe de Associação: Restrição de unicidade sobre o par (ordem de serviço, material)
         unique_together = ('ordem_servico', 'material')
 
@@ -285,6 +327,8 @@ class AlertaFaltaMaterial(models.Model):
 
     class Meta:
         db_table = 'alerta_falta_material'
+        verbose_name = 'alerta de falta de material'
+        verbose_name_plural = 'alertas de falta de material'
 
 class MudancaApartamento(models.Model):
     """

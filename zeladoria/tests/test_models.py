@@ -8,7 +8,6 @@ Cada classe corresponde a um grupo de casos do Plano de Testes (Lab 05).
 Os IDs CT-Mxx no docstring de cada teste fazem a rastreabilidade
 caso de teste <-> requisito/restrição do DER.
 """
-import unittest
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -300,26 +299,51 @@ class ComposicaoTests(BaseModelTestCase):
 class RestricoesBancoTests(BaseModelTestCase):
     """
     O DER (Lab 03) exige CHECK no banco para as enumerações. Os `choices` do
-    Django só validam em full_clean()/formulários; um .save() direto grava
-    qualquer valor. Estes testes documentam o defeito encontrado (DEF-01).
+    Django só validam em full_clean()/formulários; um .save() direto gravava
+    qualquer valor (DEF-01, encontrado na linha de base do Lab 05).
 
-    Correção sugerida: adicionar models.CheckConstraint no Meta de Usuario e
-    OrdemServico e gerar nova migração. Depois disso, remover o
-    @unittest.expectedFailure para que os testes passem a ser exigidos.
+    Corrigido com models.CheckConstraint no Meta de Usuario, OrdemServico e
+    HistoricoStatus (migração 0008). O @unittest.expectedFailure foi
+    removido: CT-M24 e CT-M25 agora são exigidos como os demais casos.
     """
 
-    @unittest.expectedFailure
     def test_banco_rejeita_status_invalido(self):
-        """CT-M24 (DEF-01): o banco deveria rejeitar status fora do domínio."""
+        """CT-M24 (DEF-01): o banco rejeita status fora do domínio."""
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 self.nova_os(status="QUALQUER_COISA")
 
-    @unittest.expectedFailure
     def test_banco_rejeita_perfil_invalido(self):
-        """CT-M25 (DEF-01): o banco deveria rejeitar perfil fora do domínio."""
+        """CT-M25 (DEF-01): o banco rejeita perfil fora do domínio."""
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Usuario.objects.create(
                     nome="X", email="y@h8.ita.br", password="x", perfil="ADMIN"
                 )
+
+    def test_banco_rejeita_categoria_prioridade_origem_e_historico_invalidos(self):
+        """CT-M28 (DEF-01): o banco rejeita categoria, prioridade, origem e status de histórico fora do domínio.
+
+        Passos: gravar com save() direto (sem full_clean) uma OS com cada campo inválido e um histórico com status inválido.
+        Esperado: o PostgreSQL recusa cada gravação com IntegrityError; os valores antigos do DEF-02 (ALVENARIA, URGENTE, WEB) também são recusados.
+        """
+        invalidos = {
+            "categoria": ["JARDINAGEM", "ALVENARIA"],
+            "prioridade": ["ALTISSIMA", "URGENTE"],
+            "origem": ["EMAIL", "WEB"],
+        }
+        for campo, valores in invalidos.items():
+            for valor in valores:
+                with self.subTest(campo=campo, valor=valor):
+                    with self.assertRaises(IntegrityError):
+                        with transaction.atomic():
+                            self.nova_os(protocolo=f"ZH8-{valor}"[:20], **{campo: valor})
+        os_ = self.nova_os()
+        for anterior, novo in ((None, "QUALQUER"), ("QUALQUER", "RECEBIDO")):
+            with self.subTest(status_anterior=anterior, status_novo=novo):
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+                        HistoricoStatus.objects.create(
+                            ordem_servico=os_, alterado_por=self.coord,
+                            status_anterior=anterior, status_novo=novo,
+                        )
