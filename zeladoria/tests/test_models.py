@@ -60,7 +60,7 @@ class BaseModelTestCase(TestCase):
             protocolo=protocolo,
             apartamento=self.ap,
             solicitante=self.morador,
-            origem="WEB",
+            origem="MORADOR",
             categoria="ELETRICA",
             prioridade="MEDIA",
             status="RECEBIDO",
@@ -172,14 +172,14 @@ class OrdemServicoTests(BaseModelTestCase):
 
     def test_os_aberta_por_terceiro(self):
         """CT-M12: OS pode ser aberta sem solicitante (terceiro / presencial)."""
-        os_ = self.nova_os(solicitante=None, origem="PRESENCIAL", nome_terceiro="Visitante")
+        os_ = self.nova_os(solicitante=None, origem="TERCEIRO", nome_terceiro="Visitante")
         os_.full_clean()
         self.assertIsNone(os_.solicitante)
 
     def test_descricao_obrigatoria(self):
         """CT-M13: descrição vazia é rejeitada na validação (RF01)."""
         os_ = OrdemServico(
-            protocolo="ZH8-0002", apartamento=self.ap, origem="WEB",
+            protocolo="ZH8-0002", apartamento=self.ap, origem="MORADOR",
             categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
             descricao="", disponibilidade="manhã",
         )
@@ -197,7 +197,7 @@ class OrdemServicoTests(BaseModelTestCase):
         for campo, valor in campos_invalidos.items():
             with self.subTest(campo=campo):
                 os_ = OrdemServico(
-                    protocolo=f"ZH8-{campo}"[:20], apartamento=self.ap, origem="WEB",
+                    protocolo=f"ZH8-{campo}"[:20], apartamento=self.ap, origem="MORADOR",
                     categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
                     descricao="d", disponibilidade="manhã",
                 )

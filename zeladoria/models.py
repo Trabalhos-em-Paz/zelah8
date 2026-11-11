@@ -1,6 +1,15 @@
+"""
+Camada de persistência (Model do MTV) — entidades do DER do Lab 03 (Figura 5).
+
+As enumerações (perfil, categoria, prioridade, status e origem) ficam em
+``dominio.py``; aqui elas são ligadas aos campos como ``choices``.
+"""
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.core.validators import RegexValidator
 from django.db import models
+
+from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
+
 
 class Apartamento(models.Model):
     # Blocos do alojamento H8: A a I.
@@ -56,16 +65,13 @@ class Usuario(AbstractBaseUser):
     continua gravada na coluna senha_hash prevista no DER.
     """
 
-    MORADOR = 'MORADOR'
-    ZELADOR = 'ZELADOR'
-    COORDENACAO = 'COORDENACAO'
+    # Atalhos mantidos por compatibilidade: Usuario.MORADOR == "MORADOR".
+    MORADOR = Perfil.MORADOR
+    ZELADOR = Perfil.ZELADOR
+    COORDENACAO = Perfil.COORDENACAO
 
-    # Enumerações (CHECK) fixadas no documento de requisitos
-    PERFIL_CHOICES = (
-        (MORADOR, 'Morador'),
-        (ZELADOR, 'Zelador'),
-        (COORDENACAO, 'Coordenação'),
-    )
+    # Enumeração fixada no documento de requisitos (CHECK no banco, DEF-01).
+    PERFIL_CHOICES = Perfil.choices
 
     nome = models.CharField(max_length=120)
     email = models.EmailField(max_length=150, unique=True) # Exigência: UNIQUE (UQ)
@@ -187,33 +193,12 @@ class OrdemServicoQuerySet(models.QuerySet):
 
 
 class OrdemServico(models.Model):
-    ORIGEM_CHOICES = (
-        ('APP', 'Aplicativo'),
-        ('WEB', 'Web'),
-        ('PRESENCIAL', 'Presencial'),
-        ('TELEFONE', 'Telefone')
-    )
-    CATEGORIA_CHOICES = (
-        ('ELETRICA', 'Elétrica'),
-        ('HIDRAULICA', 'Hidráulica'),
-        ('ALVENARIA', 'Alvenaria'),
-        ('PINTURA', 'Pintura'),
-        ('OUTROS', 'Outros')
-    )
-    PRIORIDADE_CHOICES = (
-        ('BAIXA', 'Baixa'),
-        ('MEDIA', 'Média'),
-        ('ALTA', 'Alta'),
-        ('URGENTE', 'Urgente')
-    )
-    STATUS_CHOICES = (
-        ('RECEBIDO', 'Recebido'),
-        ('AGUARDANDO_ANALISE', 'Aguardando Análise'),
-        ('AGUARDANDO_MATERIAL', 'Aguardando Material'),
-        ('EM_ANDAMENTO', 'Em Andamento'),
-        ('CONCLUIDO', 'Concluído'),
-        ('RECUSADO', 'Recusado')
-    )
+    # Enumerações do modelo de domínio (Lab 03). Os nomes *_CHOICES são
+    # mantidos porque formulários, views e testes já os usavam.
+    ORIGEM_CHOICES = Origem.choices
+    CATEGORIA_CHOICES = Categoria.choices
+    PRIORIDADE_CHOICES = Prioridade.choices
+    STATUS_CHOICES = StatusOS.choices
 
     protocolo = models.CharField(max_length=20, unique=True) # Exigência: UNIQUE (UQ)
     apartamento = models.ForeignKey(Apartamento, on_delete=models.PROTECT)

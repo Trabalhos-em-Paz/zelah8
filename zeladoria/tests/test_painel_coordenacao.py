@@ -22,7 +22,7 @@ class PainelCoordenacaoTests(CenarioTestCase):
         cls.os_bruno.status = "EM_ANDAMENTO"
         cls.os_bruno.zelador = cls.ze
         cls.os_bruno.save()
-        cls.os_pintura = abrir(cls.bruno, categoria="PINTURA", descricao="Parede manchada na sala")
+        cls.os_pintura = abrir(cls.bruno, categoria="ESTRUTURAL", descricao="Parede manchada na sala")
         cls.os_pintura.status = "CONCLUIDO"
         cls.os_pintura.zelador = cls.carlos
         cls.os_pintura.save()
@@ -110,14 +110,14 @@ class PainelCoordenacaoTests(CenarioTestCase):
     def test_paginacao_mantem_os_filtros(self):
         """CT-P11 (RF03, RNF01): com muitas OS, a lista é paginada e os links de página mantêm os filtros."""
         for i in range(OS_POR_PAGINA + 3):
-            self.abrir_os_para(self.ana, categoria="ALVENARIA", descricao=f"Rachadura número {i} na parede")
-        resp = self.painel(categoria="ALVENARIA")
+            self.abrir_os_para(self.ana, categoria="INSTALACAO", descricao=f"Prateleira número {i} para instalar")
+        resp = self.painel(categoria="INSTALACAO")
         self.assertEqual(len(resp.context["pagina"].object_list), OS_POR_PAGINA)
         self.assertEqual(resp.context["total"], OS_POR_PAGINA + 3)
-        self.assertContains(resp, "categoria=ALVENARIA&amp;pagina=2")
-        segunda = self.painel(categoria="ALVENARIA", pagina="2")
+        self.assertContains(resp, "categoria=INSTALACAO&amp;pagina=2")
+        segunda = self.painel(categoria="INSTALACAO", pagina="2")
         self.assertEqual(len(segunda.context["pagina"].object_list), 3)
-        self.assertEqual(self.painel(categoria="ALVENARIA", pagina="999").context["pagina"].number, 2)
+        self.assertEqual(self.painel(categoria="INSTALACAO", pagina="999").context["pagina"].number, 2)
 
     def test_filtros_invalidos_nao_quebram_a_pagina(self):
         """CT-P12 (RF03): apartamento inexistente ou valores estranhos mostram aviso, sem erro."""

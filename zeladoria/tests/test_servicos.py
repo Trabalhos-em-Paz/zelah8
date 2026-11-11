@@ -44,12 +44,12 @@ class GeradorProtocoloTests(CenarioTestCase):
 
 class AbrirOSServiceTests(CenarioTestCase):
     def test_abre_os_recebida_com_historico(self):
-        """CT-S05 (RF01, RF02, RF07): OS nasce RECEBIDO, sem zelador, com 1 registro de histórico."""
+        """CT-S05 (RF01, RF02, RF07): OS nasce RECEBIDO, sem zelador, origem MORADOR e 1 registro de histórico."""
         os_ = self.abrir_os_para(self.ana)
         self.assertEqual(os_.status, "RECEBIDO")
         self.assertEqual(os_.apartamento, self.ap_a101)
         self.assertEqual(os_.solicitante, self.ana)
-        self.assertEqual(os_.origem, "WEB")
+        self.assertEqual(os_.origem, "MORADOR")
         self.assertIsNone(os_.zelador)
         self.assertRegex(os_.protocolo, FORMATO_PROTOCOLO)
         historico = os_.historicos.get()

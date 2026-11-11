@@ -271,7 +271,7 @@ class AdminAcessoTests(CenarioTestCase):
         """CT-A17 (RF02, RF07): OS criada pela coordenação recebe protocolo e histórico; mudar status registra autor."""
         self.entrar(self.ivonete)
         campos = {
-            "apartamento": self.ap_a101.pk, "solicitante": self.ana.pk, "origem": "PRESENCIAL",
+            "apartamento": self.ap_a101.pk, "solicitante": self.ana.pk, "origem": "MORADOR",
             "categoria": "ELETRICA", "prioridade": "ALTA", "status": "RECEBIDO",
             "descricao": "Disjuntor desarmando", "disponibilidade": "Manhã",
             "historicos-TOTAL_FORMS": 0, "historicos-INITIAL_FORMS": 0,

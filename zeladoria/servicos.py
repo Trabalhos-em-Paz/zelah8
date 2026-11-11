@@ -6,6 +6,7 @@ import secrets
 
 from django.db import transaction
 
+from .dominio import Origem, Prioridade, StatusOS
 from .models import HistoricoStatus, OrdemServico, Usuario
 
 
@@ -65,11 +66,12 @@ class PoliticaAcesso:
 class OrdemServicoService:
     """Operações sobre a OS que envolvem mais de uma regra de negócio."""
 
-    STATUS_INICIAL = "RECEBIDO"
-    ORIGEM_WEB = "WEB"
+    STATUS_INICIAL = StatusOS.RECEBIDO
+    # OS aberta pelo próprio morador no site (RF12 trata a aberta por terceiro).
+    ORIGEM_MORADOR = Origem.MORADOR
     # A prioridade é definida pela coordenação (RF06, incremento 2).
     # Até lá, toda OS aberta pelo morador nasce com prioridade média.
-    PRIORIDADE_PADRAO = "MEDIA"
+    PRIORIDADE_PADRAO = Prioridade.MEDIA
 
     @classmethod
     def abrir_os(cls, dados, solicitante):
@@ -84,7 +86,7 @@ class OrdemServicoService:
                 protocolo=GeradorProtocolo.gerar(),
                 apartamento=solicitante.apartamento,
                 solicitante=solicitante,
-                origem=cls.ORIGEM_WEB,
+                origem=cls.ORIGEM_MORADOR,
                 categoria=dados["categoria"],
                 prioridade=cls.PRIORIDADE_PADRAO,
                 status=cls.STATUS_INICIAL,
