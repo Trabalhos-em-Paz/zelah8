@@ -31,6 +31,9 @@ urlpatterns = [
     path("coordenacao/os/<str:protocolo>/priorizar/", views.priorizar_os, name="priorizar_os"),
     # Recusar serviço não atendido (RF11 — incremento 2)
     path("coordenacao/os/<str:protocolo>/recusar/", views.recusar_os, name="recusar_os"),
+    # Materiais em falta e consumo (RF15, RF16 — incremento 2)
+    path("coordenacao/materiais/", views.materiais, name="materiais"),
+    path("coordenacao/materiais/<int:material_id>/reposto/", views.material_reposto, name="material_reposto"),
     # Apartamentos: histórico de OS (RF14) e restrição financeira (RF13)
     path("coordenacao/apartamentos/", views.apartamentos, name="apartamentos"),
     re_path(r"^coordenacao/apartamentos/(?P<bloco>[A-Za-z])-(?P<numero>\d{1,4})/$",
@@ -51,6 +54,8 @@ urlpatterns = [
     path("os/<str:protocolo>/concluir/", views.concluir_os, name="concluir_os"),
     path("os/<str:protocolo>/observacoes/", views.adicionar_observacao, name="adicionar_observacao"),
     path("os/<str:protocolo>/consumo/", views.registrar_consumo, name="registrar_consumo"),
+    path("os/<str:protocolo>/falta-material/", views.sinalizar_falta, name="sinalizar_falta"),
+    path("os/<str:protocolo>/retomar/", views.retomar_os, name="retomar_os"),
     # Verificação de saúde para a hospedagem e o pós-deploy (T08 — RNF06).
     path("saude/", views.saude, name="saude"),
 ]

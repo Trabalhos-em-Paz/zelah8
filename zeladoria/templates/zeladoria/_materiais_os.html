@@ -6,6 +6,20 @@
   fila offline (data-offline, RNF03).
 {% endcomment %}
 <section class="painel" aria-labelledby="titulo-materiais">
+  {% if alertas_abertos %}
+    {# RF16: o que esta OS está esperando. #}
+    <div class="aviso-material">
+      <strong>Aguardando material:</strong>
+      {% for a in alertas_abertos %}{{ a.material.nome }} <span class="secundario">(avisado por {{ a.sinalizado_por.get_short_name }} em {{ a.criado_em|date:"d/m H:i" }})</span>{% if not forloop.last %}; {% endif %}{% endfor %}
+    </div>
+    {% if user.eh_coordenacao and os.status == "AGUARDANDO_MATERIAL" %}
+      <form method="post" action="{% url 'retomar_os' os.protocolo %}" class="form-acao">
+        {% csrf_token %}
+        <input type="hidden" name="chave" value="{% nova_chave %}">
+        <button type="submit">Material disponível: retomar o atendimento</button>
+      </form>
+    {% endif %}
+  {% endif %}
   <h2 id="titulo-materiais">Material usado</h2>
   {% if consumos %}
     <ul class="consumos">
@@ -28,6 +42,21 @@
         <p>{{ form_consumo.material.label_tag }} {{ form_consumo.material }}</p>
         <p class="campo-curto">{{ form_consumo.quantidade.label_tag }} {{ form_consumo.quantidade }}</p>
         <button type="submit" class="botao--secundario">Registrar</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% if form_falta %}
+    {# RF16: avisar a coordenação para comprar; a OS passa a aguardar material. #}
+    <details class="mais-acoes">
+      <summary>Falta material</summary>
+      <form method="post" action="{% url 'sinalizar_falta' os.protocolo %}" class="form-acao" data-offline>
+        {% csrf_token %}
+        <input type="hidden" name="chave" value="{% nova_chave %}">
+        <input type="hidden" name="proximo" value="{{ request.path }}">
+        <p>{{ form_falta.material.label_tag }} {{ form_falta.material }}</p>
+        <p>{{ form_falta.observacao.label_tag }} {{ form_falta.observacao }}</p>
+        <button type="submit" class="botao--secundario">Avisar a coordenação</button>
       </form>
     </details>
   {% endif %}

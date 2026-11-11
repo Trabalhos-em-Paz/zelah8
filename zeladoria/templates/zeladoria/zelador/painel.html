@@ -26,6 +26,7 @@
             <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
             <span class="cartao-os__desc">{{ os.get_categoria_display }}: {{ os.descricao|truncatechars:90 }}</span>
             <span class="cartao-os__quando">Pode entrar: {{ os.disponibilidade }}</span>
+            {% if os.faltas_abertas %}<span class="cartao-os__falta">Aguardando: {% for a in os.faltas_abertas %}{{ a.material.nome }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}
           </a>
         </li>
       {% endfor %}

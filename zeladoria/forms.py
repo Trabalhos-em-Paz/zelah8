@@ -406,3 +406,18 @@ class ConsumoForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["material"].queryset = Material.objects.order_by("nome")
+
+
+class FaltaMaterialForm(forms.Form):
+    """Aviso de material em falta (RF16), com um comentário opcional."""
+
+    material = MaterialChoiceField(label="Material em falta", queryset=Material.objects.none(),
+                                   empty_label="Selecione o material")
+    observacao = forms.CharField(
+        label="Comentário (opcional)", required=False, max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Ex.: preciso de 2 unidades; o modelo é o de 20 A."}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["material"].queryset = Material.objects.order_by("nome")

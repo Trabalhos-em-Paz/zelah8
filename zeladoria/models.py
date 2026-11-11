@@ -377,8 +377,14 @@ class ConsumoMaterial(models.Model):
         unique_together = ('ordem_servico', 'material')
 
 class AlertaFaltaMaterial(models.Model):
-    material = models.ForeignKey(Material, on_delete=models.CASCADE)
-    ordem_servico = models.ForeignKey(OrdemServico, on_delete=models.CASCADE)
+    """
+    Aviso de item em falta para a coordenação comprar (RF16). Aberto enquanto
+    resolvido_em estiver vazio; resolvido quando o material é reposto ou
+    quando o zelador retoma o serviço daquela OS.
+    """
+
+    material = models.ForeignKey(Material, on_delete=models.CASCADE, related_name='alertas_falta')
+    ordem_servico = models.ForeignKey(OrdemServico, on_delete=models.CASCADE, related_name='alertas_falta')
     sinalizado_por = models.ForeignKey(Usuario, on_delete=models.PROTECT)
     criado_em = models.DateTimeField(auto_now_add=True)
     resolvido_em = models.DateTimeField(null=True, blank=True)

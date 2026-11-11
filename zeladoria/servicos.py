@@ -482,6 +482,105 @@ class MaterialService:
                 consumo.refresh_from_db()
         return consumo
 
+    # ------------------------------------------------------------------
+    # Falta de material (RF16)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def alertas_abertos():
+        return AlertaFaltaMaterial.objects.filter(resolvido_em__isnull=True)
+
+    @classmethod
+    def sinalizar_falta(cls, os_, material, autor, observacao=""):
+        """
+        O zelador (ou a coordenação) avisa que falta um material (RF16):
+        - a OS em andamento passa a AGUARDANDO_MATERIAL (Figura 3);
+        - abre um alerta para a coordenação comprar (um por OS e material);
+        - o material fica marcado como em falta (sinalizarFalta da Figura 2);
+        - o texto opcional vira uma observação da OS (RF10).
+        """
+        if not PoliticaAcesso.pode_alterar(autor, os_):
+            raise AcaoNaoPermitida("Só o zelador da OS ou a coordenação sinalizam falta de material.")
+        with transaction.atomic():
+            travada = OrdemServicoService._travar(os_)
+            if travada.status == StatusOS.EM_ANDAMENTO:
+                OrdemServicoService._transicionar(travada, StatusOS.AGUARDANDO_MATERIAL, autor)
+            elif travada.status != StatusOS.AGUARDANDO_MATERIAL:
+                raise TransicaoInvalida("A falta de material é sinalizada com o atendimento em andamento.")
+            alerta, _ = AlertaFaltaMaterial.objects.get_or_create(
+                ordem_servico=travada, material=material, resolvido_em__isnull=True,
+                defaults={"sinalizado_por": autor},
+            )
+            Material.objects.filter(pk=material.pk).update(em_falta=True)
+            observacao = (observacao or "").strip()
+            if observacao:
+                OrdemServicoService.adicionar_observacao(travada, observacao, autor)
+        os_.refresh_from_db()
+        return alerta
+
+    @staticmethod
+    def _atualizar_em_falta(materiais):
+        """Material deixa de estar em falta quando não sobra nenhum alerta aberto dele."""
+        for material in materiais:
+            aberto = AlertaFaltaMaterial.objects.filter(material=material, resolvido_em__isnull=True).exists()
+            Material.objects.filter(pk=material.pk).update(em_falta=aberto)
+
+    @classmethod
+    def retomar(cls, os_, autor):
+        """
+        "Material disponível" (Figura 3): AGUARDANDO_MATERIAL -> EM_ANDAMENTO,
+        pelo zelador da OS ou pela coordenação. Os alertas desta OS são dados
+        como resolvidos, porque ela não espera mais pelo material.
+        """
+        with transaction.atomic():
+            travada = OrdemServicoService._travar(os_)
+            OrdemServicoService._transicionar(travada, StatusOS.EM_ANDAMENTO, autor)
+            abertos = list(travada.alertas_falta.filter(resolvido_em__isnull=True).select_related("material"))
+            travada.alertas_falta.filter(pk__in=[a.pk for a in abertos]).update(resolvido_em=timezone.now())
+            cls._atualizar_em_falta({a.material for a in abertos})
+        os_.refresh_from_db()
+        return os_
+
+    @classmethod
+    def material_reposto(cls, material, autor):
+        """
+        A coordenação comprou o material (RF16): resolve todos os alertas abertos
+        dele e retoma as OS que só esperavam por ele. Devolve as OS retomadas.
+        """
+        if not (getattr(autor, "is_active", False) and autor.perfil == Perfil.COORDENACAO):
+            raise AcaoNaoPermitida("Só a coordenação registra a reposição de material.")
+        retomadas = []
+        with transaction.atomic():
+            abertos = list(cls.alertas_abertos().filter(material=material).select_related("ordem_servico"))
+            cls.alertas_abertos().filter(pk__in=[a.pk for a in abertos]).update(resolvido_em=timezone.now())
+            Material.objects.filter(pk=material.pk).update(em_falta=False)
+            for os_id in {a.ordem_servico_id for a in abertos}:
+                os_ = OrdemServico.objects.select_for_update().get(pk=os_id)
+                espera_outro = os_.alertas_falta.filter(resolvido_em__isnull=True).exists()
+                if os_.status == StatusOS.AGUARDANDO_MATERIAL and not espera_outro:
+                    OrdemServicoService._transicionar(os_, StatusOS.EM_ANDAMENTO, autor)
+                    retomadas.append(os_)
+        return retomadas
+
+    @classmethod
+    def alertas_por_material(cls):
+        """Alertas abertos agrupados por material, do mais antigo para o mais novo (página de compras)."""
+        grupos = {}
+        alertas = (cls.alertas_abertos()
+                   .select_related("material", "ordem_servico__apartamento", "sinalizado_por")
+                   .order_by("criado_em", "id"))
+        for alerta in alertas:
+            grupo = grupos.setdefault(alerta.material_id, {"material": alerta.material, "alertas": []})
+            grupo["alertas"].append(alerta)
+        return list(grupos.values())
+
+    @staticmethod
+    def consumo_no_periodo(dias=30):
+        """Total consumido por material nos últimos ``dias`` (apoio à compra)."""
+        desde = timezone.now() - timedelta(days=dias)
+        return (ConsumoMaterial.objects.filter(registrado_em__gte=desde)
+                .values("material__nome", "material__unidade_medida")
+                .annotate(total=Sum("quantidade")).order_by("-total", "material__nome"))
+
 
 class ApartamentoService:
     """Regras sobre a unidade habitacional (RF13)."""

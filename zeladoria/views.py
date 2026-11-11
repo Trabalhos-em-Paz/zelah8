@@ -15,6 +15,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.staticfiles import finders
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection, transaction
+from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -32,6 +33,7 @@ from .forms import (
     CadastroMoradorForm,
     CategorizacaoForm,
     ConsumoForm,
+    FaltaMaterialForm,
     FiltroPainelForm,
     MudancaApartamentoForm,
     ObservacaoForm,
@@ -39,7 +41,7 @@ from .forms import (
     RecusaForm,
     RestricaoForm,
 )
-from .models import Apartamento, OrdemServico, Usuario
+from .models import AlertaFaltaMaterial, Apartamento, Material, OrdemServico, Usuario
 from .servicos import (
     ApartamentoService,
     ConsultasService,
@@ -168,8 +170,13 @@ def contexto_materiais(os_, usuario):
     contexto = {
         "consumos": os_.materiais_consumidos.select_related("material", "registrado_por").order_by("material__nome"),
     }
-    if PoliticaAcesso.pode_alterar(usuario, os_) and os_.status in MaterialService.STATUS_COM_CONSUMO:
+    contexto["alertas_abertos"] = (os_.alertas_falta.filter(resolvido_em__isnull=True)
+                                   .select_related("material", "sinalizado_por").order_by("criado_em"))
+    pode = PoliticaAcesso.pode_alterar(usuario, os_)
+    if pode and os_.status in MaterialService.STATUS_COM_CONSUMO:
         contexto["form_consumo"] = ConsumoForm(auto_id="con_%s")
+    if pode and os_.status in (StatusOS.EM_ANDAMENTO, StatusOS.AGUARDANDO_MATERIAL):
+        contexto["form_falta"] = FaltaMaterialForm(auto_id="fal_%s")
     return contexto
 
 
@@ -384,7 +391,12 @@ def painel_zelador(request):
     zelador é feito no banco, não na interface (RNF05).
     """
     minhas = PoliticaAcesso.os_visiveis_para(request.user)
-    em_execucao = list(minhas.em_execucao().ordenadas_por_prioridade())
+    # Cada cartão mostra o que falta (RF16), numa única consulta extra.
+    faltas = Prefetch(
+        "alertas_falta", to_attr="faltas_abertas",
+        queryset=AlertaFaltaMaterial.objects.filter(resolvido_em__isnull=True).select_related("material"),
+    )
+    em_execucao = list(minhas.em_execucao().ordenadas_por_prioridade().prefetch_related(faltas))
     limite = timezone.now() - timedelta(days=DIAS_CONCLUIDAS_RECENTES)
     concluidas = minhas.filter(status=StatusOS.CONCLUIDO, concluida_em__gte=limite).order_by("-concluida_em")[:10]
     return render(request, "zeladoria/zelador/painel.html", {
@@ -482,6 +494,73 @@ def registrar_consumo(request, protocolo):
     mensagem = ("Este registro de material já tinha sido recebido." if repetido
                 else f"Registrado: {quantidade_txt} {material.unidade_medida} de {material.nome}.")
     return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+@login_requerido_json
+@require_POST
+def sinalizar_falta(request, protocolo):
+    """Aviso de material em falta (RF16): a OS passa a aguardar material; idempotente (RNF03)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = FaltaMaterialForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    material = form.cleaned_data["material"]
+    try:
+        _, repetido = ExecucaoIdempotente.executar(
+            request.POST.get("chave"), request.user, os_, "falta_material",
+            lambda: MaterialService.sinalizar_falta(os_, material, request.user, form.cleaned_data.get("observacao")),
+        )
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    os_.refresh_from_db()
+    mensagem = ("Este aviso de falta já tinha sido recebido." if repetido
+                else f"Falta de {material.nome} avisada à coordenação. A OS aguarda o material.")
+    return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+@login_requerido_json
+@require_POST
+def retomar_os(request, protocolo):
+    """Material disponível (Figura 3): a OS volta a em andamento; idempotente (RNF03)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    try:
+        _, repetido = ExecucaoIdempotente.executar(
+            request.POST.get("chave"), request.user, os_, "retomar",
+            lambda: MaterialService.retomar(os_, request.user),
+        )
+    except RegraNegocioErro as erro:
+        os_.refresh_from_db()
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    os_.refresh_from_db()
+    mensagem = ("A retomada já tinha sido registrada." if repetido
+                else f"OS do apartamento {os_.apartamento} de volta ao atendimento.")
+    return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+def materiais(request):
+    """Avisos de falta abertos, por material, e o consumo recente (RF15, RF16)."""
+    return render(request, "zeladoria/coordenacao/materiais.html", {
+        "grupos": MaterialService.alertas_por_material(),
+        "consumo": MaterialService.consumo_no_periodo(30),
+        # Marcados como em falta (no Admin) sem nenhum aviso aberto de OS.
+        "marcados_sem_aviso": Material.objects.filter(em_falta=True).exclude(
+            pk__in=MaterialService.alertas_abertos().values("material_id")).order_by("nome"),
+    })
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def material_reposto(request, material_id):
+    """A coordenação comprou o material: resolve os avisos e retoma as OS que só esperavam por ele (RF16)."""
+    material = get_object_or_404(Material, pk=material_id)
+    try:
+        retomadas = MaterialService.material_reposto(material, request.user)
+    except RegraNegocioErro as erro:
+        messages.error(request, str(erro))
+    else:
+        messages.success(request, f"{material.nome} reposto. {len(retomadas)} OS voltaram ao atendimento.")
+    return redirect("materiais")
 
 
 # ---------------------------------------------------------------------------

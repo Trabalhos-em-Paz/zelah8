@@ -1,0 +1,59 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Materiais (RF15, RF16): avisos de falta enviados pelos zeladores, para a
+  compra proativa, e o consumo dos últimos 30 dias. "Material reposto"
+  resolve os avisos e retoma as OS que só esperavam por aquele material.
+{% endcomment %}
+{% block titulo %}Materiais{% endblock %}
+{% block conteudo %}
+<div class="pilha medio">
+  <div>
+    <h1>Materiais em falta</h1>
+    <p class="secundario">Avisos dos zeladores para compra. Ao registrar a reposição, as OS que só esperavam por aquele material voltam para em andamento.</p>
+  </div>
+
+  {% for grupo in grupos %}
+    <section class="painel aviso-compra">
+      <h2>{{ grupo.material.nome }} <span class="secundario">({{ grupo.material.unidade_medida }})</span></h2>
+      <p>{{ grupo.alertas|length }} OS aguardando desde {{ grupo.alertas.0.criado_em|date:"d/m/Y H:i" }}.</p>
+      <ul class="consumos">
+        {% for a in grupo.alertas %}
+          <li><a href="{% url 'detalhe_os' a.ordem_servico.protocolo %}">{{ a.ordem_servico.protocolo }}</a>
+            · apto {{ a.ordem_servico.apartamento }} · {{ a.ordem_servico.get_status_display }}
+            <span class="secundario">· avisado por {{ a.sinalizado_por.nome }} em {{ a.criado_em|date:"d/m H:i" }}</span></li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'material_reposto' grupo.material.pk %}" class="form-acao">
+        {% csrf_token %}
+        <button type="submit">Material reposto</button>
+      </form>
+    </section>
+  {% empty %}
+    <div class="painel vazio"><p>Nenhum aviso de falta de material no momento.</p></div>
+  {% endfor %}
+
+  {% if marcados_sem_aviso %}
+    <section class="painel">
+      <h2>Marcados como em falta no cadastro</h2>
+      <p class="secundario">Sem aviso de OS aberto. Ajuste no Admin, em Materiais, quando chegarem.</p>
+      <p class="acoes">{% for m in marcados_sem_aviso %}<span class="chip">{{ m.nome }}</span>{% endfor %}</p>
+    </section>
+  {% endif %}
+
+  <section class="painel">
+    <h2>Consumo nos últimos 30 dias</h2>
+    {% if consumo %}
+      <table class="tabela-simples">
+        <thead><tr><th scope="col">Material</th><th scope="col">Total</th></tr></thead>
+        <tbody>
+          {% for linha in consumo %}
+            <tr><td>{{ linha.material__nome }}</td><td>{{ linha.total|floatformat:"-2" }} {{ linha.material__unidade_medida }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="secundario">Nenhum material registrado nas OS do período.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

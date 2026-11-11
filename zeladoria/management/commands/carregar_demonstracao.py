@@ -20,9 +20,8 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from zeladoria.dominio import StatusOS
 from zeladoria.models import Apartamento, Material, OrdemServico, Usuario
-from zeladoria.servicos import OrdemServicoService
+from zeladoria.servicos import MaterialService, OrdemServicoService
 
 SENHA_PADRAO = "Demo!2026zelah8"
 MARCA = "[demonstração]"  # identifica as OS criadas por este comando
@@ -117,16 +116,19 @@ class Command(BaseCommand):
         S.categorizar(os_, "ESTRUTURAL", coord)
         S.atribuir(os_, ze, coord)
 
-        # EM_ANDAMENTO e depois AGUARDANDO_MATERIAL: falta a tomada.
+        # EM_ANDAMENTO e depois AGUARDANDO_MATERIAL: o José avisa que falta a tomada (RF16).
         os_ = abrir(c["ana"], "ELETRICA", "A tomada ao lado da cama parou de funcionar.")
         S.categorizar(os_, "ELETRICA", coord)
         S.atribuir(os_, ze, coord)
-        S.alterar_status(os_, StatusOS.AGUARDANDO_MATERIAL, ze)
+        MaterialService.sinalizar_falta(
+            os_, Material.objects.get(nome="Tomada 10 A"), ze, "A tomada derreteu; precisa trocar a peça inteira.")
 
-        # CONCLUIDO: o Carlos deu o check.
+        # CONCLUIDO: o Carlos registrou o material (RF15), comentou (RF10) e deu o check (RF09).
         os_ = abrir(c["bruno"], "INSTALACAO", "Instalar uma prateleira na parede da sala.", "Ter e qui, de manhã")
         S.categorizar(os_, "INSTALACAO", coord)
         S.atribuir(os_, carlos, coord)
+        MaterialService.registrar_consumo(os_, Material.objects.get(nome="Bucha e parafuso 6 mm"), 4, carlos)
+        S.adicionar_observacao(os_, "Prateleira instalada e nivelada.", carlos)
         S.concluir(os_, carlos)
 
         # RECUSADO: serviço que a zeladoria não presta (RF11).
