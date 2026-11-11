@@ -466,3 +466,7 @@ button:disabled, .botao--principal:disabled {
 .observacoes li:first-child { padding-top: 0; }
 .observacoes__autor { margin: 0 0 2px; font-size: .9rem; }
 .observacoes__texto { margin: 0; overflow-wrap: anywhere; }
+
+/* Ação que encerra a OS sem atendimento (RF11): cor de alerta. */
+.botao--perigo { background: var(--erro); }
+.botao--perigo:hover { background: #8c1d17; }

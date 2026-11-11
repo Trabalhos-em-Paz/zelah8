@@ -203,3 +203,48 @@ class RegrasDasAcoesTests(AtendimentoCoordenacaoTestCase):
         with self.assertRaises(AcaoNaoPermitida):
             OrdemServicoService.atribuir(self.os_, self.ze, self.ze)
         self.assertEqual(OrdemServico.objects.get(pk=self.os_.pk).status, StatusOS.AGUARDANDO_ANALISE)
+
+
+class RecusaTests(AtendimentoCoordenacaoTestCase):
+    """RF11 — recusar/encerrar OS de serviço não atendido, com orientação."""
+
+    MOTIVO = "Geladeira não é atendida pela zeladoria."
+    ORIENTACAO = "Procure a assistência técnica do fabricante; a coordenação tem a lista de contatos."
+
+    def recusar(self, **dados):
+        self.entrar(self.ivonete)
+        dados = {"motivo": self.MOTIVO, "orientacao": self.ORIENTACAO, **dados}
+        return self.client.post(reverse("recusar_os", args=[self.os_.protocolo]), dados, follow=True)
+
+    def test_recusa_com_orientacao_ao_morador(self):
+        """CT-P23 (RF11, RF02): a coordenação recusa a OS com motivo e orientação, e o morador vê os dois na tela da OS.
+
+        Passos: a Ivonete recusa a OS RECEBIDO da Ana pela tela da OS; a Ana abre a OS.
+        Esperado: OS RECUSADO com motivo, orientação e histórico de autoria da Ivonete; a Ana vê "Por que foi recusada", o motivo e a orientação.
+        """
+        self.assertContains(self.recusar(), "recusada. O morador verá o motivo e a orientação.")
+        os_ = self.recarregar()
+        self.assertEqual((os_.status, os_.motivo_recusa, os_.orientacao), (StatusOS.RECUSADO, self.MOTIVO, self.ORIENTACAO))
+        self.assertEqual(os_.historicos.order_by("-id").first().alterado_por, self.ivonete)
+        self.entrar(self.ana)
+        resp = self.client.get(reverse("detalhe_os", args=[os_.protocolo]))
+        for texto in ("Por que foi recusada", self.MOTIVO, self.ORIENTACAO):
+            self.assertContains(resp, texto)
+
+    def test_recusa_exige_textos_e_so_antes_do_atendimento(self):
+        """CT-P24 (RF11, RF07, RNF05): sem orientação a recusa não vale; OS em atendimento não oferece nem aceita recusa; morador não recusa.
+
+        Passos: recusar sem orientação; atribuir a OS e tentar recusar; a Ana tenta recusar a própria OS.
+        Esperado: mensagem pedindo a orientação e OS inalterada; em atendimento o bloco de recusa some da tela e o POST é recusado pela máquina de estados; 403 para a Ana.
+        """
+        self.assertContains(self.recusar(orientacao=""), "Escreva a orientação ao morador.")
+        self.assertEqual(self.recarregar().status, StatusOS.RECEBIDO)
+        self.categorizar("HIDRAULICA", zelador=self.ze.pk)
+        tela = self.client.get(reverse("detalhe_os", args=[self.os_.protocolo]))
+        self.assertNotContains(tela, reverse("recusar_os", args=[self.os_.protocolo]))
+        self.assertContains(self.recusar(), "para \u201cRecusado\u201d")
+        self.entrar(self.ana)
+        resp = self.client.post(reverse("recusar_os", args=[self.os_.protocolo]),
+                                {"motivo": "x", "orientacao": "y"})
+        self.assertEqual(resp.status_code, 403)
+        self.assertEqual(self.recarregar().status, StatusOS.EM_ANDAMENTO)

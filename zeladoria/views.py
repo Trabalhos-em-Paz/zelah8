@@ -34,6 +34,7 @@ from .forms import (
     MudancaApartamentoForm,
     ObservacaoForm,
     PriorizacaoForm,
+    RecusaForm,
 )
 from .models import OrdemServico, Usuario
 from .servicos import ExecucaoIdempotente, MoradiaService, OrdemServicoService, PoliticaAcesso
@@ -174,6 +175,7 @@ def detalhe_os(request, protocolo):
         )
         contexto["form_atribuicao"] = AtribuicaoForm(initial={"zelador": os_.zelador_id}, auto_id="atr_%s")
         contexto["form_prioridade"] = PriorizacaoForm(initial={"prioridade": os_.prioridade}, auto_id="pri_%s")
+        contexto["form_recusa"] = RecusaForm(auto_id="rec_%s")
         contexto["form_categorizacao"].initial["prioridade"] = os_.prioridade
     return render(request, "zeladoria/detalhe_os.html", contexto)
 
@@ -221,6 +223,21 @@ def atribuir_os(request, protocolo):
     except RegraNegocioErro as erro:
         return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
     return responder_acao(request, os_, f"OS {os_.protocolo} atribuída a {zelador.nome}.")
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def recusar_os(request, protocolo):
+    """Recusa/encerra OS de serviço não atendido, com orientação ao morador (RF11)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = RecusaForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    try:
+        OrdemServicoService.recusar(os_, form.cleaned_data["motivo"], form.cleaned_data["orientacao"], request.user)
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    return responder_acao(request, os_, f"OS {os_.protocolo} recusada. O morador verá o motivo e a orientação.")
 
 
 @perfil_requerido(Usuario.COORDENACAO)

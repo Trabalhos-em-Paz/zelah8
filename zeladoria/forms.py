@@ -332,3 +332,20 @@ class ObservacaoForm(forms.Form):
         help_text="Fica visível para o morador, o zelador da OS e a coordenação.",
         error_messages={"required": "Escreva a observação antes de enviar."},
     )
+
+
+# ---------------------------------------------------------------------------
+# Recusa de serviço não atendido pela zeladoria (RF11)
+# ---------------------------------------------------------------------------
+class RecusaForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo da recusa", max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 2, "placeholder": "Ex.: ar-condicionado não é atendido pela zeladoria."}),
+        error_messages={"required": "Informe o motivo da recusa."},
+    )
+    orientacao = forms.CharField(
+        label="Orientação ao morador", max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ex.: procure a empresa de manutenção indicada pela administração do H8."}),
+        help_text="O morador vê o motivo e esta orientação na tela da OS. Indique um técnico externo, se houver.",
+        error_messages={"required": "Escreva a orientação ao morador."},
+    )

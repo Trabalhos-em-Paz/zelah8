@@ -40,4 +40,18 @@
       </form>
     </details>
   {% endif %}
+
+  {% if os.status == "RECEBIDO" or os.status == "AGUARDANDO_ANALISE" %}
+    {# RF11: só antes do atendimento começar (Figura 3: RECEBIDO/AGUARDANDO_ANALISE -> RECUSADO). #}
+    <details class="mais-acoes">
+      <summary>Recusar: serviço não atendido pela zeladoria</summary>
+      <form method="post" action="{% url 'recusar_os' os.protocolo %}" class="form-acao">
+        {% csrf_token %}
+        <p>{{ form_recusa.motivo.label_tag }} {{ form_recusa.motivo }}</p>
+        <p>{{ form_recusa.orientacao.label_tag }} {{ form_recusa.orientacao }}
+          <span class="helptext">{{ form_recusa.orientacao.help_text }}</span></p>
+        <button type="submit" class="botao--perigo">Recusar a OS</button>
+      </form>
+    </details>
+  {% endif %}
 </section>
