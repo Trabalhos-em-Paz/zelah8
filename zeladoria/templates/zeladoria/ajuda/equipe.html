@@ -1,0 +1,57 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Orientação para a equipe de zeladoria (T24 — RNF02): zeladores e
+  coordenação. Pública, para servir também de material de treinamento.
+{% endcomment %}
+{% block titulo %}Ajuda para a equipe{% endblock %}
+{% block conteudo %}
+<div class="medio pilha ajuda">
+  <p><a class="link-voltar" href="{% url 'ajuda' %}">Voltar para a Ajuda</a></p>
+  <h1>Ajuda para a equipe de zeladoria</h1>
+  <p>As contas de zelador e de coordenação são criadas pela coordenação em <strong>Cadastros</strong> (Admin).</p>
+
+  <h2>Zelador, no celular</h2>
+  <section class="painel">
+    <h3>Minhas OS</h3>
+    <p>Ao entrar, aparecem só as OS atribuídas a você, da mais urgente para a menos urgente. Cada cartão mostra o apartamento, o problema e quando você pode entrar.</p>
+    <p>Dica: no navegador do celular, use "Adicionar à tela inicial" para abrir o ZelaH8 como um aplicativo.</p>
+  </section>
+  <section class="painel">
+    <h3>Dar o check</h3>
+    <p>Abra a OS e toque em <strong>Concluir (dar o check)</strong>. Antes, se usou material, abra "Registrar material usado" e informe o material e a quantidade.</p>
+  </section>
+  <section class="painel">
+    <h3>Sem rede no alojamento</h3>
+    <p>Pode usar normalmente. As telas que você já abriu continuam disponíveis, e o check, o material e as observações ficam salvos no celular, com o aviso "envio salvo no celular". Quando a conexão voltar, o ZelaH8 envia tudo sozinho, na ordem, e cada ação vale uma vez só, mesmo que o envio se repita.</p>
+  </section>
+  <section class="painel">
+    <h3>Falta material</h3>
+    <p>Na OS, abra <strong>Falta material</strong>, escolha o item e, se quiser, escreva um comentário. A coordenação é avisada para comprar e a OS passa a "Aguardando material". Quando o material chegar, toque em <strong>Material chegou: retomar o serviço</strong>.</p>
+  </section>
+
+  <h2>Coordenação, no computador</h2>
+  <section class="painel">
+    <h3>Painel</h3>
+    <p>Todas as OS, com busca por protocolo, descrição ou nome e filtros por status, categoria, prioridade, bloco, apartamento, zelador e restrição financeira. "Mais urgentes primeiro" ordena pela prioridade.</p>
+  </section>
+  <section class="painel">
+    <h3>Atender uma OS</h3>
+    <ol>
+      <li><strong>Categorizar</strong>: confirme o tipo e a prioridade (a prioridade já vem sugerida pela regra da zeladoria) e, se souber, escolha o zelador.</li>
+      <li><strong>Atribuir</strong>: a OS passa a "Em andamento" e aparece no celular do zelador.</li>
+      <li><strong>Recusar</strong>, se o serviço não é da zeladoria: escreva o motivo e a orientação ao morador.</li>
+    </ol>
+    <p>Problema relatado por quem não tem conta, como a equipe de limpeza: use <strong>Nova OS</strong> e informe quem relatou.</p>
+  </section>
+  <section class="painel">
+    <h3>Materiais, apartamentos e relatórios</h3>
+    <p><strong>Materiais</strong> mostra os avisos de falta para compra; "Material reposto" devolve ao atendimento as OS que só esperavam por ele. <strong>Apartamentos</strong> traz o histórico de cada unidade, a reincidência e a restrição financeira, que só a coordenação vê. <strong>Relatórios</strong> resume o período e exporta a planilha (CSV).</p>
+  </section>
+  <section class="painel" id="status">
+    <h3>Status da OS</h3>
+    <dl class="dados dados--status">
+      {% for s in status %}<dt><span class="status status--{{ s.codigo }}">{{ s.nome }}</span></dt><dd>{{ s.descricao }}</dd>{% endfor %}
+    </dl>
+  </section>
+</div>
+{% endblock %}

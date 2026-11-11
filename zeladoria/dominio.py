@@ -85,3 +85,16 @@ class Origem(models.TextChoices):
 
     MORADOR = "MORADOR", "Morador"
     TERCEIRO = "TERCEIRO", "Terceiro"
+
+
+# O que cada status significa para quem acompanha a OS (T24, RNF02). Usado na
+# página de orientação e no detalhe da OS do morador, para que o texto de
+# ajuda nunca fique diferente dos status de verdade.
+DESCRICAO_STATUS = {
+    StatusOS.RECEBIDO: "A OS chegou à coordenação e ainda vai ser analisada.",
+    StatusOS.AGUARDANDO_ANALISE: "A coordenação confirmou o tipo de serviço e vai escolher quem atende.",
+    StatusOS.EM_ANDAMENTO: "Um zelador foi designado e o serviço está em execução.",
+    StatusOS.AGUARDANDO_MATERIAL: "O serviço depende de um material em falta; a coordenação foi avisada para comprar.",
+    StatusOS.CONCLUIDO: "O zelador terminou o serviço.",
+    StatusOS.RECUSADO: "O serviço não é feito pela zeladoria. A OS traz o motivo e a orientação.",
+}

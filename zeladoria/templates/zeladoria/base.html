@@ -30,6 +30,7 @@
               <li><a href="{% url 'relatorios' %}" {% if atual == 'relatorios' %}aria-current="page"{% endif %}>Relatórios</a></li>
               <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
             {% endif %}
+            <li><a href="{% url 'ajuda' %}" {% if atual == 'ajuda' or atual == 'ajuda_morador' or atual == 'ajuda_equipe' %}aria-current="page"{% endif %}>Ajuda</a></li>
           </ul>
         </nav>
         {% endwith %}

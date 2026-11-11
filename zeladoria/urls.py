@@ -61,6 +61,10 @@ urlpatterns = [
     path("os/<str:protocolo>/consumo/", views.registrar_consumo, name="registrar_consumo"),
     path("os/<str:protocolo>/falta-material/", views.sinalizar_falta, name="sinalizar_falta"),
     path("os/<str:protocolo>/retomar/", views.retomar_os, name="retomar_os"),
+    # Páginas de orientação (T24), públicas.
+    path("ajuda/", views.ajuda, name="ajuda"),
+    path("ajuda/morador/", views.ajuda_morador, name="ajuda_morador"),
+    path("ajuda/equipe/", views.ajuda_equipe, name="ajuda_equipe"),
     # Verificação de saúde para a hospedagem e o pós-deploy (T08 — RNF06).
     path("saude/", views.saude, name="saude"),
 ]

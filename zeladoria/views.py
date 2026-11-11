@@ -24,7 +24,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .autorizacao import login_requerido_json, perfil_requerido
-from .dominio import StatusOS
+from .dominio import DESCRICAO_STATUS, StatusOS
 from .excecoes import RegraNegocioErro
 from .forms import (
     AberturaOSForm,
@@ -197,6 +197,7 @@ def detalhe_os(request, protocolo):
     contexto = {
         "os": os_,
         "historico": historico_da_os(os_, request.user),
+        "descricao_status": DESCRICAO_STATUS.get(os_.status, ""),
         "observacoes": observacoes_da_os(os_),
         "form_observacao": ObservacaoForm(auto_id="obs_%s"),
     }
@@ -735,3 +736,25 @@ def relatorios(request):
     contexto["form"] = form
     contexto["consulta_csv"] = f"inicio={inicio:%Y-%m-%d}&fim={fim:%Y-%m-%d}&formato=csv"
     return render(request, "zeladoria/coordenacao/relatorios.html", contexto)
+
+
+# ---------------------------------------------------------------------------
+# Páginas de orientação (T24 — RNF02)
+# ---------------------------------------------------------------------------
+def _status_explicados():
+    return [{"codigo": s.value, "nome": s.label, "descricao": DESCRICAO_STATUS[s]} for s in StatusOS]
+
+
+def ajuda(request):
+    """Índice das páginas de orientação. Público: o morador pode ler antes de criar a conta."""
+    return render(request, "zeladoria/ajuda/indice.html")
+
+
+def ajuda_morador(request):
+    """Como abrir e acompanhar uma OS (T24)."""
+    return render(request, "zeladoria/ajuda/morador.html", {"status": _status_explicados()})
+
+
+def ajuda_equipe(request):
+    """Como zeladores e coordenação usam o sistema (T24)."""
+    return render(request, "zeladoria/ajuda/equipe.html", {"status": _status_explicados()})

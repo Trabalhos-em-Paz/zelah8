@@ -20,6 +20,9 @@
     <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
     {% if not user.eh_morador %}
       <span class="prioridade prioridade--{{ os.prioridade }}">Prioridade {{ os.get_prioridade_display|lower }}</span>
+    {% else %}
+      {# O que o status quer dizer, em linguagem simples (T24, RNF02). #}
+      <p class="secundario canhoto__rodape">{{ descricao_status }} <a href="{% url 'ajuda_morador' %}#status">Entenda os status</a></p>
     {% endif %}
   </section>
 
