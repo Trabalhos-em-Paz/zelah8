@@ -1,0 +1,41 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Uma OS na tela do zelador (T16 — RF08). Pensada para uma mão e tela de
+  celular: primeiro o que o zelador precisa para a visita (apartamento,
+  quando pode entrar, o problema), depois a ação principal. Não mostra
+  contato do morador nem dados da coordenação (RNF05, CT-A38).
+{% endcomment %}
+{% block titulo %}Apto {{ os.apartamento }} · {{ os.protocolo }}{% endblock %}
+{% block conteudo %}
+<div class="pilha estreito tela-zelador">
+  <p><a href="{% url 'painel_zelador' %}">Voltar para Minhas OS</a></p>
+
+  <section class="canhoto" aria-label="Ordem de serviço">
+    <p class="canhoto__rotulo">Apartamento</p>
+    <p class="canhoto__protocolo">{{ os.apartamento }}</p>
+    <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+    <span class="prioridade prioridade--{{ os.prioridade }}">Prioridade {{ os.get_prioridade_display|lower }}</span>
+    <p class="secundario canhoto__rodape">OS {{ os.protocolo }} · {{ os.get_categoria_display }}</p>
+  </section>
+
+  <div class="painel">
+    <h2>O que fazer</h2>
+    <p style="white-space:pre-line">{{ os.descricao }}</p>
+    <dl class="dados">
+      <dt>Pode entrar</dt><dd><strong>{{ os.disponibilidade }}</strong></dd>
+      <dt>Aberta em</dt><dd>{{ os.aberta_em|date:"d/m/Y H:i" }}</dd>
+      {% if os.concluida_em %}<dt>Concluída em</dt><dd>{{ os.concluida_em|date:"d/m/Y H:i" }}</dd>{% endif %}
+    </dl>
+  </div>
+
+
+  <div class="painel">
+    <h2>Andamento</h2>
+    <ol class="linha-tempo">
+      {% for h in historico %}
+        <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+{% endblock %}

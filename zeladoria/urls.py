@@ -27,4 +27,8 @@ urlpatterns = [
     # Categorizar e atribuir (T12 — RF04, RF05)
     path("coordenacao/os/<str:protocolo>/categorizar/", views.categorizar_os, name="categorizar_os"),
     path("coordenacao/os/<str:protocolo>/atribuir/", views.atribuir_os, name="atribuir_os"),
+    # Tela do zelador no celular (T16). Tudo sob /zelador/, que é o escopo do
+    # service worker da T17: só essas páginas ficam disponíveis sem rede.
+    path("zelador/", views.painel_zelador, name="painel_zelador"),
+    path("zelador/os/<str:protocolo>/", views.detalhe_os_zelador, name="detalhe_os_zelador"),
 ]

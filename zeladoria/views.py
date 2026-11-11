@@ -5,6 +5,8 @@ de aplicação (servicos.py) e escolhe o template ou a resposta JSON.
 As views não aplicam regras de negócio: visibilidade passa pela
 PoliticaAcesso e toda mudança na OS passa pelo OrdemServicoService.
 """
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -13,10 +15,12 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .autorizacao import perfil_requerido
+from .dominio import StatusOS
 from .excecoes import RegraNegocioErro
 from .forms import (
     AberturaOSForm,
@@ -89,6 +93,8 @@ def inicio(request):
         return redirect("minhas_os")
     if request.user.eh_coordenacao:
         return redirect("painel_coordenacao")
+    if request.user.eh_zelador:
+        return redirect("painel_zelador")
     return render(request, "zeladoria/inicio.html")
 
 
@@ -143,6 +149,9 @@ def detalhe_os(request, protocolo):
     Para a coordenação, a mesma página traz as ações do atendimento (T12).
     """
     os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    if request.user.eh_zelador:
+        # O zelador sempre vê a versão para celular, com a ação principal (T16).
+        return _render_os_zelador(request, os_)
     contexto = {"os": os_, "historico": historico_da_os(os_, request.user)}
     if request.user.eh_coordenacao and not os_.finalizada:
         contexto["form_categorizacao"] = CategorizacaoForm(
@@ -278,4 +287,43 @@ def painel_coordenacao(request):
         "total": pagina.paginator.count,
         "parametros": parametros.urlencode(),
         "sem_status": sem_status.urlencode(),
+    })
+
+
+# ---------------------------------------------------------------------------
+# Tela do zelador no celular (T16 — RF08; T17 — RF09, RNF03)
+# ---------------------------------------------------------------------------
+DIAS_CONCLUIDAS_RECENTES = 7
+
+
+@perfil_requerido(Usuario.ZELADOR)
+def painel_zelador(request):
+    """
+    As OS atribuídas ao zelador autenticado (RF08), da mais urgente para a
+    menos urgente. A consulta passa pela PoliticaAcesso: o filtro por
+    zelador é feito no banco, não na interface (RNF05).
+    """
+    minhas = PoliticaAcesso.os_visiveis_para(request.user)
+    em_execucao = list(minhas.em_execucao().ordenadas_por_prioridade())
+    limite = timezone.now() - timedelta(days=DIAS_CONCLUIDAS_RECENTES)
+    concluidas = minhas.filter(status=StatusOS.CONCLUIDO, concluida_em__gte=limite).order_by("-concluida_em")[:10]
+    return render(request, "zeladoria/zelador/painel.html", {
+        "em_execucao": em_execucao,
+        "concluidas": concluidas,
+        "dias_concluidas": DIAS_CONCLUIDAS_RECENTES,
+    })
+
+
+@perfil_requerido(Usuario.ZELADOR)
+def detalhe_os_zelador(request, protocolo):
+    """Detalhe da OS para o celular do zelador; OS de outro zelador responde 404 (CT-Z02)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    return _render_os_zelador(request, os_)
+
+
+def _render_os_zelador(request, os_):
+    """Uma OS na tela do zelador: dados para a visita e uma ação principal por tela (RNF02)."""
+    return render(request, "zeladoria/zelador/detalhe.html", {
+        "os": os_,
+        "historico": historico_da_os(os_, request.user),
     })

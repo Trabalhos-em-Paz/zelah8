@@ -198,6 +198,27 @@ class OrdemServicoQuerySet(models.QuerySet):
         totais = dict(self.order_by().values_list("status").annotate(n=models.Count("id")))
         return {codigo: totais.get(codigo, 0) for codigo, _ in OrdemServico.STATUS_CHOICES}
 
+    def abertas(self):
+        """OS que ainda não chegaram a um estado final (CONCLUIDO ou RECUSADO)."""
+        return self.exclude(status__in=[StatusOS.CONCLUIDO, StatusOS.RECUSADO])
+
+    def em_execucao(self):
+        """OS com zelador trabalhando nelas: em andamento ou aguardando material (T16)."""
+        return self.filter(status__in=[StatusOS.EM_ANDAMENTO, StatusOS.AGUARDANDO_MATERIAL])
+
+    def ordenadas_por_prioridade(self):
+        """
+        Da mais urgente para a menos urgente (RF06) e, na mesma prioridade, da
+        mais antiga para a mais nova — a fila de trabalho do zelador.
+        A prioridade é texto no banco; o peso numérico vem de um CASE no SQL.
+        """
+        peso = models.Case(
+            *[models.When(prioridade=valor, then=models.Value(i)) for i, valor in enumerate(Prioridade.values)],
+            default=models.Value(len(Prioridade.values)),
+            output_field=models.IntegerField(),
+        )
+        return self.annotate(peso_prioridade=peso).order_by("peso_prioridade", "aberta_em", "id")
+
 
 class OrdemServico(models.Model):
     # Enumerações do modelo de domínio (Lab 03). Os nomes *_CHOICES são
