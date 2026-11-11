@@ -18,7 +18,7 @@ from django.utils import timezone
 from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
 from .excecoes import AcaoNaoPermitida, DadosInvalidos, TransicaoInvalida
 from .maquina_estados import MaquinaEstadosOS
-from .models import EnvioIdempotente, HistoricoStatus, OrdemServico, Usuario
+from .models import EnvioIdempotente, HistoricoStatus, Observacao, OrdemServico, Usuario
 
 
 class GeradorProtocolo:
@@ -311,6 +311,27 @@ class OrdemServicoService:
                 cls._transicionar(travada, StatusOS.EM_ANDAMENTO, autor)
         os_.refresh_from_db()
         return os_
+
+    # ------------------------------------------------------------------
+    # Observações (RF10 — incremento 2)
+    # ------------------------------------------------------------------
+    TAMANHO_MAXIMO_OBSERVACAO = 1000
+
+    @classmethod
+    def adicionar_observacao(cls, os_, texto, autor):
+        """
+        Registra uma observação na OS (RF10), em qualquer status. Pode quem
+        enxerga a OS pela PoliticaAcesso: o morador que a abriu, o zelador
+        atribuído e a coordenação. A observação fica visível para os três.
+        """
+        texto = (texto or "").strip()
+        if not texto:
+            raise DadosInvalidos("Escreva a observação antes de enviar.")
+        if len(texto) > cls.TAMANHO_MAXIMO_OBSERVACAO:
+            raise DadosInvalidos(f"A observação pode ter até {cls.TAMANHO_MAXIMO_OBSERVACAO} caracteres.")
+        if not PoliticaAcesso.pode_ver(autor, os_):
+            raise AcaoNaoPermitida("Você não tem acesso a esta OS.")
+        return Observacao.objects.create(ordem_servico=os_, autor=autor, texto=texto)
 
     # ------------------------------------------------------------------
     # Priorização (RF06 — incremento 2)

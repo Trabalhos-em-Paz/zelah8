@@ -319,3 +319,16 @@ class PriorizacaoForm(forms.Form):
     """Prioridade da OS conforme urgência e tipo (RF06)."""
 
     prioridade = forms.ChoiceField(label="Prioridade", choices=OrdemServico.PRIORIDADE_CHOICES)
+
+
+# ---------------------------------------------------------------------------
+# Observações (RF10)
+# ---------------------------------------------------------------------------
+class ObservacaoForm(forms.Form):
+    texto = forms.CharField(
+        label="Nova observação",
+        max_length=1000,
+        widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ex.: cheguei às 18h e não havia ninguém no apartamento."}),
+        help_text="Fica visível para o morador, o zelador da OS e a coordenação.",
+        error_messages={"required": "Escreva a observação antes de enviar."},
+    )

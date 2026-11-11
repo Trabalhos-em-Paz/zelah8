@@ -459,3 +459,10 @@ button:disabled, .botao--principal:disabled {
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Observações da OS (RF10) ---------- */
+.observacoes { list-style: none; margin: 0 0 16px; padding: 0; }
+.observacoes li { padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.observacoes li:first-child { padding-top: 0; }
+.observacoes__autor { margin: 0 0 2px; font-size: .9rem; }
+.observacoes__texto { margin: 0; overflow-wrap: anywhere; }

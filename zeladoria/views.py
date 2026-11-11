@@ -32,6 +32,7 @@ from .forms import (
     CategorizacaoForm,
     FiltroPainelForm,
     MudancaApartamentoForm,
+    ObservacaoForm,
     PriorizacaoForm,
 )
 from .models import OrdemServico, Usuario
@@ -145,6 +146,11 @@ def historico_da_os(os_, usuario):
     ]
 
 
+def observacoes_da_os(os_):
+    """Observações da OS em ordem de registro (RF10)."""
+    return os_.observacoes.select_related("autor").order_by("criada_em", "id")
+
+
 @login_required
 def detalhe_os(request, protocolo):
     """
@@ -156,7 +162,12 @@ def detalhe_os(request, protocolo):
     if request.user.eh_zelador:
         # O zelador sempre vê a versão para celular, com a ação principal (T16).
         return _render_os_zelador(request, os_)
-    contexto = {"os": os_, "historico": historico_da_os(os_, request.user)}
+    contexto = {
+        "os": os_,
+        "historico": historico_da_os(os_, request.user),
+        "observacoes": observacoes_da_os(os_),
+        "form_observacao": ObservacaoForm(auto_id="obs_%s"),
+    }
     if request.user.eh_coordenacao and not os_.finalizada:
         contexto["form_categorizacao"] = CategorizacaoForm(
             initial={"categoria": os_.categoria}, auto_id="cat_%s"
@@ -352,6 +363,8 @@ def _render_os_zelador(request, os_):
     return render(request, "zeladoria/zelador/detalhe.html", {
         "os": os_,
         "historico": historico_da_os(os_, request.user),
+        "observacoes": observacoes_da_os(os_),
+        "form_observacao": ObservacaoForm(auto_id="obs_%s"),
         # Chave de idempotência do formulário (T17). A fila offline gera
         # outra a cada envio; sem JavaScript, cada carga da página tem a sua.
         "chave_envio": uuid.uuid4(),
@@ -380,6 +393,28 @@ def concluir_os(request, protocolo):
         mensagem = f"A conclusão da OS do apartamento {os_.apartamento} já estava registrada."
     else:
         mensagem = f"OS do apartamento {os_.apartamento} concluída. Bom trabalho!"
+    return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
+
+
+@login_requerido_json
+@require_POST
+def adicionar_observacao(request, protocolo):
+    """
+    Observação na OS (RF10), por quem a enxerga. Idempotente pela chave de
+    envio, para a fila offline do zelador (RNF03).
+    """
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = ObservacaoForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    try:
+        _, repetido = ExecucaoIdempotente.executar(
+            request.POST.get("chave"), request.user, os_, "observacao",
+            lambda: OrdemServicoService.adicionar_observacao(os_, form.cleaned_data["texto"], request.user),
+        )
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    mensagem = "Esta observação já estava registrada." if repetido else "Observação registrada."
     return responder_acao(request, os_, mensagem, extra={"repetido": repetido})
 
 
