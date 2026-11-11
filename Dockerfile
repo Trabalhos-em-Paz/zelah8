@@ -15,3 +15,10 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # Copia o resto dos arquivos do projeto
 COPY . /app/
+
+# Junta os arquivos estáticos (CSS) para o WhiteNoise servir em produção
+RUN DJANGO_DEBUG=0 DJANGO_SECRET_KEY=build-apenas python manage.py collectstatic --noinput
+
+# Produção (Render): migra o banco e sobe o gunicorn.
+# Localmente o docker-compose.yml substitui este comando pelo runserver.
+CMD ["sh", "iniciar.sh"]

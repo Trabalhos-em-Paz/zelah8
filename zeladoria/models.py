@@ -1,8 +1,16 @@
+from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
+from django.core.validators import RegexValidator
 from django.db import models
 
 class Apartamento(models.Model):
-    bloco = models.CharField(max_length=10)
-    numero = models.CharField(max_length=10)
+    # Blocos do alojamento H8: A a I.
+    BLOCO_CHOICES = tuple((letra, f"Bloco {letra}") for letra in "ABCDEFGHI")
+
+    bloco = models.CharField(max_length=10, choices=BLOCO_CHOICES)
+    numero = models.CharField(
+        max_length=10,
+        validators=[RegexValidator(r"^\d{1,4}$", "Use só números (até 4 dígitos), ex.: 101.")],
+    )
     restricao_financeira = models.BooleanField(default=False)
     restricao_atualizada_em = models.DateTimeField(auto_now=True)
 
@@ -13,29 +21,128 @@ class Apartamento(models.Model):
     def __str__(self):
         return f"{self.bloco}-{self.numero}"
 
-class Usuario(models.Model):
+    def clean(self):
+        # "0101" e "101" são o mesmo apartamento.
+        if self.numero and self.numero.strip().isdigit():
+            self.numero = str(int(self.numero.strip()))
+
+class UsuarioManager(BaseUserManager):
+    """Criação de usuários com senha em hash (RF17, RNF04)."""
+
+    use_in_migrations = True
+
+    def create_user(self, email, password=None, **extra_fields):
+        if not email:
+            raise ValueError("O e-mail é obrigatório.")
+        email = self.normalize_email(email).lower()
+        extra_fields.setdefault("perfil", Usuario.MORADOR)
+        usuario = self.model(email=email, **extra_fields)
+        usuario.set_password(password)
+        usuario.save(using=self._db)
+        return usuario
+
+    def create_superuser(self, email, password=None, **extra_fields):
+        # O "superusuário" do Django corresponde ao perfil de coordenação.
+        extra_fields["perfil"] = Usuario.COORDENACAO
+        return self.create_user(email, password, **extra_fields)
+
+
+class Usuario(AbstractBaseUser):
+    """
+    Usuário do sistema (tabela única com a coluna perfil, conforme o DER).
+
+    É também o modelo de autenticação do Django (AUTH_USER_MODEL), o que
+    reaproveita login, sessão e hash de senha do framework (RNF04). A senha
+    continua gravada na coluna senha_hash prevista no DER.
+    """
+
+    MORADOR = 'MORADOR'
+    ZELADOR = 'ZELADOR'
+    COORDENACAO = 'COORDENACAO'
+
     # Enumerações (CHECK) fixadas no documento de requisitos
     PERFIL_CHOICES = (
-        ('MORADOR', 'Morador'),
-        ('ZELADOR', 'Zelador'),
-        ('COORDENACAO', 'Coordenação'),
+        (MORADOR, 'Morador'),
+        (ZELADOR, 'Zelador'),
+        (COORDENACAO, 'Coordenação'),
     )
 
     nome = models.CharField(max_length=120)
     email = models.EmailField(max_length=150, unique=True) # Exigência: UNIQUE (UQ)
-    senha_hash = models.CharField(max_length=255)
+    password = models.CharField('senha', max_length=255, db_column='senha_hash')
     perfil = models.CharField(max_length=12, choices=PERFIL_CHOICES)
-    
-    # Especialização do morador: apenas ele tem apartamento vinculado. 
+
+    # Especialização do morador: apenas ele tem apartamento vinculado.
     # Aceita null para Zeladores e Coordenação.
     apartamento = models.ForeignKey(Apartamento, on_delete=models.SET_NULL, null=True, blank=True)
+    # Celular no formato +55DDDNÚMERO, para a coordenação falar pelo WhatsApp.
+    # Obrigatório no cadastro do morador; opcional para zelador e coordenação.
+    celular = models.CharField(max_length=20, blank=True, default='')
     ativo = models.BooleanField(default=True)
+
+    objects = UsuarioManager()
+
+    USERNAME_FIELD = 'email'
+    EMAIL_FIELD = 'email'
+    REQUIRED_FIELDS = ['nome']
 
     class Meta:
         db_table = 'usuario'
 
     def __str__(self):
         return f"{self.nome} ({self.perfil})"
+
+    # --- Integração com o sistema de autenticação do Django ---------------
+    @property
+    def is_active(self):
+        return self.ativo
+
+    @property
+    def is_staff(self):
+        # Apenas a coordenação acessa o Django Admin (cadastros base, RF17).
+        return self.ativo and self.perfil == self.COORDENACAO
+
+    @property
+    def is_superuser(self):
+        return self.is_staff
+
+    def has_perm(self, perm, obj=None):
+        return self.is_staff
+
+    def has_perms(self, perm_list, obj=None):
+        return self.is_staff
+
+    def has_module_perms(self, app_label):
+        return self.is_staff
+
+    def get_full_name(self):
+        return self.nome
+
+    def get_short_name(self):
+        return self.nome.split(" ")[0] if self.nome else self.email
+
+    # --- Contato -------------------------------------------------------------
+    @property
+    def celular_formatado(self):
+        from .validacoes import formatar_celular
+        return formatar_celular(self.celular)
+
+    @property
+    def link_whatsapp(self):
+        return f"https://wa.me/{self.celular.lstrip('+')}" if self.celular else ""
+
+    # --- Perfis --------------------------------------------------------------
+    @property
+    def eh_morador(self):
+        return self.perfil == self.MORADOR
+
+    @property
+    def eh_zelador(self):
+        return self.perfil == self.ZELADOR
+
+    @property
+    def eh_coordenacao(self):
+        return self.perfil == self.COORDENACAO
 
 class OrdemServico(models.Model):
     ORIGEM_CHOICES = (
@@ -149,3 +256,30 @@ class AlertaFaltaMaterial(models.Model):
 
     class Meta:
         db_table = 'alerta_falta_material'
+
+class MudancaApartamento(models.Model):
+    """
+    Registro de cada troca de apartamento de um morador (de um ano para o
+    outro é comum mudar). As OS antigas continuam ligadas ao apartamento em
+    que foram abertas, o que preserva o histórico por apartamento (RF14).
+    """
+
+    usuario = models.ForeignKey(Usuario, on_delete=models.CASCADE, related_name='mudancas_apartamento')
+    apartamento_anterior = models.ForeignKey(
+        Apartamento, on_delete=models.PROTECT, null=True, blank=True, related_name='+'
+    )
+    apartamento_novo = models.ForeignKey(Apartamento, on_delete=models.PROTECT, related_name='+')
+    # Quem fez a troca: o próprio morador ou alguém da coordenação.
+    alterado_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
+    )
+    alterado_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'mudanca_apartamento'
+        ordering = ('-alterado_em', '-id')
+        verbose_name = 'mudança de apartamento'
+        verbose_name_plural = 'mudanças de apartamento'
+
+    def __str__(self):
+        return f"{self.usuario.nome}: {self.apartamento_anterior or '—'} → {self.apartamento_novo}"
