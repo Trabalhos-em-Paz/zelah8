@@ -72,6 +72,16 @@ REQUISITOS = [
 ]
 PRIORIDADE_DO_REQUISITO = {r[0]: r[2] for r in REQUISITOS}
 
+# Requisitos dos casos cujo docstring não os cita (casos da linha de base),
+# copiados da tabela da seção 6.1 do Plano de Testes (Lab 05).
+REQUISITOS_DO_PLANO = {
+    "CT-M01": "DER", "CT-M02": "DER", "CT-M03": "RF13", "CT-M04": "DER", "CT-M05": "DER", "CT-M06": "RF17",
+    "CT-M07": "RF17", "CT-M08": "RF17", "CT-M09": "RF17", "CT-M10": "RF01", "CT-M11": "RF02", "CT-M12": "RF12",
+    "CT-M13": "RF01", "CT-M14": "RF07", "CT-M15": "RF04", "CT-M16": "RF02", "CT-M17": "DER", "CT-M18": "RF07",
+    "CT-M19": "RF07", "CT-M20": "RF15", "CT-M21": "RF15", "CT-M22": "RF15", "CT-M23": "RF16", "CT-M26": "DER",
+    "CT-V05": "RNF05",
+}
+
 # Casos do Plano de Testes que não rodam na suíte local: manuais (validação em
 # campo) e os que só rodam no GitHub Actions.
 CASOS_FORA_DA_SUITE = [
@@ -289,6 +299,9 @@ def caso_da_suite(registro, execucao):
         ident, requisitos, titulo = "", "", primeira
     passos = next((l[len("Passos:"):].strip() for l in linhas if l.startswith("Passos:")), "")
     esperado = next((l[len("Esperado:"):].strip() for l in linhas if l.startswith("Esperado:")), "")
+    passos, esperado = passos[:1].upper() + passos[1:], esperado[:1].upper() + esperado[1:]
+    if not requisitos:
+        requisitos = REQUISITOS_DO_PLANO.get(ident, "")
     status = RESULTADO_PARA_STATUS.get(registro["resultado"], "Bloqueado")
     if status == "Passou":
         obtido = "Conforme o esperado."
@@ -616,7 +629,6 @@ def gerar(resultados, cobertura, saida):
         wsc.write_formula(r, 1, f"=SUM(B5:B{r})", f["inteiro_forte"], soma_l)
         wsc.write_formula(r, 2, f"=SUM(C5:C{r})", f["inteiro_forte"], soma_f)
         wsc.write_formula(r, 3, f"=IF(B{r + 1}=0,1,1-C{r + 1}/B{r + 1})", f["pct_forte"], 1 - soma_f / soma_l)
-        cobertura["total"] = 1 - soma_f / soma_l
     else:
         wsc.write(4, 0, "Cobertura não informada nesta geração (rode coverage json e passe --cobertura).", f["nota"])
     wsc.freeze_panes(4, 0)
@@ -881,7 +893,9 @@ def ler_cobertura(caminho):
         if resumo["num_statements"] == 0:
             continue
         modulos.append((nome.replace("\\", "/"), resumo["num_statements"], resumo["missing_lines"]))
-    return {"modulos": modulos}
+    linhas = sum(m[1] for m in modulos)
+    faltando = sum(m[2] for m in modulos)
+    return {"modulos": modulos, "total": 1 - faltando / linhas if linhas else 1}
 
 
 def main():

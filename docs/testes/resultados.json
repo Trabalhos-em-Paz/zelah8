@@ -1,0 +1,3112 @@
+{
+  "execucao": {
+    "data": "2026-11-11T01:13:03-03:00",
+    "commit": "f8ff18c",
+    "comando": "manage.py test zeladoria --noinput --testrunner zeladoria.tests.registro.ExecutorComRegistro --resultados docs/testes/resultados.json",
+    "duracao_s": 25.7,
+    "python": "3.10.22",
+    "django": "4.2.30",
+    "banco": "PostgreSQL 16.1",
+    "sistema": "Windows 11",
+    "testes_executados": 182,
+    "totais": {
+      "passou": 182
+    },
+    "gerado_em": "2026-11-11T01:13:29"
+  },
+  "casos": [
+    {
+      "id": "zeladoria.tests.test_ajuda.PaginasDeOrientacaoTests.test_conteudo_segue_o_dominio",
+      "modulo": "zeladoria.tests.test_ajuda",
+      "classe": "PaginasDeOrientacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_conteudo_segue_o_dominio",
+      "docstring": "CT-L04 (RNF02, RF07, RF11): a orientação explica todos os status do ciclo com os mesmos nomes do sistema e o que a zeladoria não atende.\n\n        Passos: abrir a ajuda do morador e a da equipe.\n        Esperado: cada status de StatusOS aparece com a sua explicação nas duas páginas; a do morador cita ar-condicionado e geladeira; a da equipe explica o check sem rede e a falta de material.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.037
+    },
+    {
+      "id": "zeladoria.tests.test_ajuda.PaginasDeOrientacaoTests.test_morador_ve_o_significado_do_status",
+      "modulo": "zeladoria.tests.test_ajuda",
+      "classe": "PaginasDeOrientacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_ve_o_significado_do_status",
+      "docstring": "CT-L05 (RNF02, RF02): no detalhe da OS, o morador lê o que o status atual quer dizer, com link para a explicação de todos.\n\n        Passos: a Ana abre a sua OS recém-aberta.\n        Esperado: a explicação de \"Recebido\" e o link \"Entenda os status\" para a ajuda do morador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.033
+    },
+    {
+      "id": "zeladoria.tests.test_ajuda.PaginasDeOrientacaoTests.test_paginas_publicas_e_ligadas",
+      "modulo": "zeladoria.tests.test_ajuda",
+      "classe": "PaginasDeOrientacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_paginas_publicas_e_ligadas",
+      "docstring": "CT-L03 (RNF02, T24): as páginas de orientação abrem sem login e estão ligadas na tela de login e no menu de cada perfil.\n\n        Passos: abrir /ajuda/, /ajuda/morador/ e /ajuda/equipe/ sem login; abrir a tela de login; entrar com cada perfil e abrir a página inicial.\n        Esperado: 200 nas três páginas; o login tem \"Como usar o ZelaH8\"; o menu de morador, zelador e coordenação tem o link Ajuda.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.084
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.HistoricoApartamentoTests.test_acesso_busca_e_ranking",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "HistoricoApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_acesso_busca_e_ranking",
+      "docstring": "CT-H06 (RF14, RF13, RNF05): só a coordenação vê os apartamentos; a busca aceita o formato da tela; o ranking mostra as unidades com mais OS.\n\n        Passos: morador e zelador abrem as páginas de apartamentos; a coordenação busca \"a101\", \"Z-1\" e \"A-999\", abre um apartamento inexistente, vê o ranking e marca a restrição pela página.\n        Esperado: 403 para morador e zelador; \"a101\" leva ao A-101; os dois outros mostram erro; apartamento inexistente responde 404; o ranking traz B-202 (2 OS) antes de A-101 (1 OS); a restrição fica marcada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.107
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.HistoricoApartamentoTests.test_historico_inclui_moradores_antigos_e_terceiros",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "HistoricoApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_historico_inclui_moradores_antigos_e_terceiros",
+      "docstring": "CT-H04 (RF14): o histórico da unidade traz todas as OS dela, inclusive de moradores antigos e de terceiros, da mais recente para a mais antiga.\n\n        Passos: a Ana abre uma OS no A-101 e muda para o C-305; uma OS de terceiro é registrada no A-101; o Bruno abre outra no A-101 depois de se mudar para lá.\n        Esperado: a página do A-101 lista as três OS, a mais recente primeiro, com o resumo por categoria; a OS que a Ana abrir no C-305 não aparece.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.029
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.HistoricoApartamentoTests.test_reincidencia_na_janela",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "HistoricoApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_reincidencia_na_janela",
+      "docstring": "CT-H05 (RF14): duas OS da mesma categoria no apartamento em 180 dias são marcadas como reincidentes; OS mais antigas não contam.\n\n        Passos: a Ana abre duas OS hidráulicas (uma há 200 dias) e depois mais uma hoje; a coordenação abre o histórico e a OS mais nova.\n        Esperado: com uma recente e uma antiga, não há reincidência; com duas recentes, a linha Hidráulica fica \"Reincidente\" e a OS mostra \"2ª OS de hidráulica em 180 dias\".",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.086
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.RestricaoFinanceiraTests.test_coordenacao_ve_a_sinalizacao",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "RestricaoFinanceiraTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_ve_a_sinalizacao",
+      "docstring": "CT-H01 (RF13): a coordenação vê a restrição financeira na tela da OS e no painel, e pode filtrar por ela.\n\n        Passos: marcar A-101 com restrição; abrir a OS da Ana e o painel como coordenação; filtrar \"Só unidades com restrição financeira\".\n        Esperado: aviso \"Unidade com restrição financeira\" com a data na OS da Ana (e não na do Bruno); selo na linha do A-101; o filtro traz só a OS da Ana.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.148
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.RestricaoFinanceiraTests.test_data_da_restricao_e_permissao",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "RestricaoFinanceiraTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_data_da_restricao_e_permissao",
+      "docstring": "CT-H03 (RF13): a data da restrição só muda quando a restrição muda; só a coordenação a altera, inclusive pelo Admin.\n\n        Passos: salvar o apartamento sem mexer na restrição; retirar a restrição pelo serviço; o José tenta marcá-la; a coordenação marca pela ação em lote do Admin.\n        Esperado: a data não muda no primeiro save e muda nos demais; o José recebe AcaoNaoPermitida; a ação do Admin marca e grava a data.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.022
+    },
+    {
+      "id": "zeladoria.tests.test_apartamentos.RestricaoFinanceiraTests.test_morador_e_zelador_nao_veem",
+      "modulo": "zeladoria.tests.test_apartamentos",
+      "classe": "RestricaoFinanceiraTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_e_zelador_nao_veem",
+      "docstring": "CT-H02 (RF13, RNF05): dados de restrição financeira ficam restritos à coordenação.\n\n        Passos: com A-101 marcado, a Ana abre Minhas OS e a OS; o José, com a OS atribuída, abre a lista e a OS.\n        Esperado: nenhuma dessas páginas menciona restrição financeira ou inadimplência.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.075
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.AtribuirTests.test_atribuir_aceita_so_zelador_ativo",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "AtribuirTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_atribuir_aceita_so_zelador_ativo",
+      "docstring": "CT-P08 (RF04, RF07): atribuir aceita só usuário ZELADOR ativo e leva a OS a EM_ANDAMENTO.\n\n        Passos: na OS AGUARDANDO_ANALISE, tentar atribuir a um morador, à coordenação, a um zelador desativado e a um id inexistente; depois ao José.\n        Esperado: as quatro primeiras tentativas são recusadas sem mudar a OS; a última deixa a OS EM_ANDAMENTO com o José e grava o histórico.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.182
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.AtribuirTests.test_reatribuir_troca_quem_ve_a_os",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "AtribuirTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_reatribuir_troca_quem_ve_a_os",
+      "docstring": "CT-P16 (RF04, RF08): reatribuir troca o zelador sem mudar o status; só o novo responsável enxerga a OS.\n\n        Passos: atribuir ao José e depois reatribuir ao Carlos.\n        Esperado: status continua EM_ANDAMENTO e o histórico não ganha registro; o José passa a receber 404 no detalhe e o Carlos, 200.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.059
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.CategorizarTests.test_categorizar_e_atribuir_no_mesmo_envio",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "CategorizarTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_categorizar_e_atribuir_no_mesmo_envio",
+      "docstring": "CT-P14 (RF04, RF05): categorizar já escolhendo o zelador leva a OS a EM_ANDAMENTO, com dois registros no histórico.\n\n        Passos: na OS RECEBIDO, enviar categoria e zelador José juntos; repetir em outra OS com um zelador desativado.\n        Esperado: a primeira fica EM_ANDAMENTO com o José e histórico RECEBIDO -> AGUARDANDO_ANALISE -> EM_ANDAMENTO; a segunda não muda (zelador inválido).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.069
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.CategorizarTests.test_categorizar_leva_para_aguardando_analise",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "CategorizarTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_categorizar_leva_para_aguardando_analise",
+      "docstring": "CT-P07 (RF05, RF07): categorizar leva a OS de RECEBIDO para AGUARDANDO_ANALISE.\n\n        Passos: a coordenação abre a OS hidráulica da Ana e salva a categoria elétrica, sem zelador.\n        Esperado: categoria ELETRICA, status AGUARDANDO_ANALISE, histórico RECEBIDO -> AGUARDANDO_ANALISE com a coordenação como autora e mensagem de confirmação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.04
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.CategorizarTests.test_corrigir_categoria_em_atendimento_nao_muda_status",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "CategorizarTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_corrigir_categoria_em_atendimento_nao_muda_status",
+      "docstring": "CT-P15 (RF05): corrigir a categoria de uma OS em atendimento não altera o status nem o histórico.\n\n        Passos: OS em andamento com o José; a coordenação troca a categoria para estrutural.\n        Esperado: categoria ESTRUTURAL, status EM_ANDAMENTO e o mesmo número de registros no histórico.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.029
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RecusaTests.test_recusa_com_orientacao_ao_morador",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RecusaTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_recusa_com_orientacao_ao_morador",
+      "docstring": "CT-P23 (RF11, RF02): a coordenação recusa a OS com motivo e orientação, e o morador vê os dois na tela da OS.\n\n        Passos: a Ivonete recusa a OS RECEBIDO da Ana pela tela da OS; a Ana abre a OS.\n        Esperado: OS RECUSADO com motivo, orientação e histórico de autoria da Ivonete; a Ana vê \"Por que foi recusada\", o motivo e a orientação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.06
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RecusaTests.test_recusa_exige_textos_e_so_antes_do_atendimento",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RecusaTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_recusa_exige_textos_e_so_antes_do_atendimento",
+      "docstring": "CT-P24 (RF11, RF07, RNF05): sem orientação a recusa não vale; OS em atendimento não oferece nem aceita recusa; morador não recusa.\n\n        Passos: recusar sem orientação; atribuir a OS e tentar recusar; a Ana tenta recusar a própria OS.\n        Esperado: mensagem pedindo a orientação e OS inalterada; em atendimento o bloco de recusa some da tela e o POST é recusado pela máquina de estados; 403 para a Ana.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.116
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RegrasDasAcoesTests.test_atribuir_antes_de_categorizar_e_os_finalizada",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RegrasDasAcoesTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_atribuir_antes_de_categorizar_e_os_finalizada",
+      "docstring": "CT-P17 (RF04, RF07): atribuir OS ainda RECEBIDO é recusado; OS concluída não aceita categorizar nem atribuir.\n\n        Passos: atribuir a OS RECEBIDO; levar outra OS a CONCLUIDO e tentar categorizar e atribuir.\n        Esperado: mensagens explicando o motivo, a OS não muda e a tela da OS concluída não mostra o bloco de atendimento.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.136
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RegrasDasAcoesTests.test_regras_no_servico",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RegrasDasAcoesTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_regras_no_servico",
+      "docstring": "CT-S12 (RF04, RF05, RNF05): o serviço recusa categoria inválida, zelador inválido e autor sem perfil de coordenação.\n\n        Passos: chamar categorizar e atribuir direto no OrdemServicoService com dados e autores inválidos.\n        Esperado: DadosInvalidos para categoria fora do domínio e para morador como zelador; AcaoNaoPermitida para morador e zelador como autores.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.006
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RegrasDasAcoesTests.test_so_coordenacao_executa_as_acoes",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RegrasDasAcoesTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_so_coordenacao_executa_as_acoes",
+      "docstring": "CT-P18 (RNF05): morador e zelador recebem 403 nas ações da coordenação; GET não executa a ação.\n\n        Passos: enviar categorizar e atribuir como morador dono da OS e como zelador; pedir as URLs por GET como coordenação; enviar sem login.\n        Esperado: 403 para morador e zelador, 405 para GET, redirecionamento ao login sem sessão; a OS continua RECEBIDO.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.035
+    },
+    {
+      "id": "zeladoria.tests.test_atendimento_coordenacao.RegrasDasAcoesTests.test_tela_mostra_a_acao_certa_para_cada_status",
+      "modulo": "zeladoria.tests.test_atendimento_coordenacao",
+      "classe": "RegrasDasAcoesTests",
+      "bases": [
+        "AtendimentoCoordenacaoTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_tela_mostra_a_acao_certa_para_cada_status",
+      "docstring": "CT-P19 (RNF02, RF03): a tela da OS oferece à coordenação só a ação que cabe no status atual.\n\n        Passos: abrir a OS como coordenação em RECEBIDO, AGUARDANDO_ANALISE e EM_ANDAMENTO; abrir como morador.\n        Esperado: RECEBIDO mostra \"Categorizar\"; AGUARDANDO_ANALISE, \"Atribuir e iniciar atendimento\"; EM_ANDAMENTO, \"Reatribuir\"; o morador não vê o bloco de atendimento nem o nome de quem mudou o status.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.089
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_admin_busca_apartamento_como_aparece_na_tela",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_admin_busca_apartamento_como_aparece_na_tela",
+      "docstring": "CT-A22 (RF17, RNF02): no Admin, \"D-2\" encontra os apartamentos D-201 a D-208.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.013
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_admin_cria_os_com_protocolo_e_historico",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_admin_cria_os_com_protocolo_e_historico",
+      "docstring": "CT-A17 (RF02, RF07, DEF-05): OS criada no Admin recebe protocolo e histórico; no Admin o status é só leitura.\n\n        Passos: criar a OS pelo Admin enviando status=EM_ANDAMENTO e um zelador; depois editar a OS enviando status=CONCLUIDO.\n        Esperado: a OS nasce RECEBIDO, sem zelador, com 1 registro de histórico de autoria da coordenação; a edição salva os demais campos, mas não muda o status nem grava histórico (o ciclo de status passa pela máquina de estados, RF07).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.106
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_admin_exige_apartamento_para_morador",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_admin_exige_apartamento_para_morador",
+      "docstring": "CT-A16 (RF17): no Admin, morador sem apartamento não é salvo.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.031
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_admin_valida_celular_quando_preenchido",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_admin_valida_celular_quando_preenchido",
+      "docstring": "CT-A39 (RF17): no Admin o celular é opcional, mas se preenchido precisa ser válido.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.036
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_celular_nao_aparece_para_zelador_nem_outros_moradores",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_celular_nao_aparece_para_zelador_nem_outros_moradores",
+      "docstring": "CT-A38 (RNF05): o celular do morador não aparece nas telas de zelador nem de outros perfis.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.026
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_coordenacao_acessa_cadastros",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_acessa_cadastros",
+      "docstring": "CT-A14 (RF17): coordenação acessa os cadastros do Admin.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.245
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_coordenacao_ve_whatsapp_do_morador",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_ve_whatsapp_do_morador",
+      "docstring": "CT-A37 (RF17): no Admin, a coordenação vê o celular com o link do WhatsApp, na ficha e na OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.13
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.AdminAcessoTests.test_morador_e_zelador_nao_acessam_admin",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "AdminAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_e_zelador_nao_acessam_admin",
+      "docstring": "CT-A15 (RNF05): morador e zelador são barrados no Admin.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.017
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_apartamento_nao_cadastrado_e_recusado",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_apartamento_nao_cadastrado_e_recusado",
+      "docstring": "CT-A18 (RF17): par (bloco, número) que não existe é recusado e nada é criado.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.076
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_bloco_e_numero_obrigatorios",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_bloco_e_numero_obrigatorios",
+      "docstring": "CT-A12 (RF17, RF01): sem bloco ou sem número, a conta não é criada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.026
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_bloco_sem_apartamentos_e_recusado",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_bloco_sem_apartamentos_e_recusado",
+      "docstring": "CT-A20 (RF17): bloco fora da lista (ex.: J) é recusado.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.032
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_cadastro_cria_morador_e_entra",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_cadastro_cria_morador_e_entra",
+      "docstring": "CT-A09 (RF17): cadastro cria conta de MORADOR vinculada ao apartamento escolhido e já entra.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.026
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_cadastro_nao_permite_escolher_perfil",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_cadastro_nao_permite_escolher_perfil",
+      "docstring": "CT-A10 (RNF05): enviar perfil=COORDENACAO no formulário não eleva o acesso.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.009
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_celular_invalido_e_recusado",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_celular_invalido_e_recusado",
+      "docstring": "CT-A36 (RF17): fixo, número incompleto, DDD inexistente ou letras são recusados (valor-limite).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.099
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_celular_obrigatorio_no_cadastro",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_celular_obrigatorio_no_cadastro",
+      "docstring": "CT-A34 (RF17): sem celular, a conta de morador não é criada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.016
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_dominio_com_maiusculas_e_outros_dominios_configurados",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_dominio_com_maiusculas_e_outros_dominios_configurados",
+      "docstring": "CT-A26 (RF17): \"@GA.ITA.BR\" é aceito; a lista de domínios vem da configuração.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.019
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_email_fora_do_ga_e_recusado",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_email_fora_do_ga_e_recusado",
+      "docstring": "CT-A24 (RF17, RNF05): só e-mails @ga.ita.br podem criar conta de morador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.049
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_email_repetido_e_recusado",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_email_repetido_e_recusado",
+      "docstring": "CT-A11 (RF17): e-mail já cadastrado (mesmo com maiúsculas) é recusado.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.017
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_formatos_de_celular_aceitos",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_formatos_de_celular_aceitos",
+      "docstring": "CT-A35 (RF17): formatos comuns de digitação são aceitos e gravados como +55DDDNÚMERO.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.041
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_numeros_oferecidos_conforme_o_bloco",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_numeros_oferecidos_conforme_o_bloco",
+      "docstring": "CT-A21 (RF17, RNF02): a lista de números depende do bloco escolhido.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.031
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_senha_fraca_e_recusada",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_senha_fraca_e_recusada",
+      "docstring": "CT-A13 (RNF04): senha curta ou só numérica é recusada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.019
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.CadastroMoradorTests.test_truques_de_dominio_sao_recusados",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "CadastroMoradorTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_truques_de_dominio_sao_recusados",
+      "docstring": "CT-A25 (RNF05): domínios parecidos com o institucional não passam.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.046
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_email_nao_diferencia_maiusculas",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_email_nao_diferencia_maiusculas",
+      "docstring": "CT-A03 (RNF04): o e-mail é aceito com letras maiúsculas.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.009
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_login_valido_coordenacao_vai_para_o_painel",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_login_valido_coordenacao_vai_para_o_painel",
+      "docstring": "CT-A02 (RF17, RF03): coordenação entra e cai no painel, com acesso aos cadastros.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.027
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_login_valido_morador_vai_para_minhas_os",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_login_valido_morador_vai_para_minhas_os",
+      "docstring": "CT-A01 (RF17, RNF04): morador entra e cai na tela Minhas OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.014
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_logout_encerra_a_sessao",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_logout_encerra_a_sessao",
+      "docstring": "CT-A07 (RNF04): após sair, a página interna volta a exigir login.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.009
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_paginas_internas_exigem_login",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_paginas_internas_exigem_login",
+      "docstring": "CT-A06 (RNF04): sem login, páginas internas redirecionam para o login.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_senha_errada_e_email_inexistente_tem_a_mesma_mensagem",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_senha_errada_e_email_inexistente_tem_a_mesma_mensagem",
+      "docstring": "CT-A04 (RNF04): a mensagem de erro não revela se o e-mail existe.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.011
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_senha_guardada_em_hash",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_senha_guardada_em_hash",
+      "docstring": "CT-A08 (RNF04): a senha não é gravada em texto puro.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_autenticacao.LoginTests.test_usuario_desativado_nao_entra",
+      "modulo": "zeladoria.tests.test_autenticacao",
+      "classe": "LoginTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_usuario_desativado_nao_entra",
+      "docstring": "CT-A05 (RNF04): conta desativada pela coordenação não consegue entrar.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.007
+    },
+    {
+      "id": "zeladoria.tests.test_ciclo_completo.CicloCompletoHttpTests.test_ciclo_completo_por_http",
+      "modulo": "zeladoria.tests.test_ciclo_completo",
+      "classe": "CicloCompletoHttpTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_ciclo_completo_por_http",
+      "docstring": "CT-F03 (RF01–RF09, RF17): o ciclo completo da OS pelas mesmas URLs que o navegador usa, com login real de cada perfil.\n\n        Passos: a Ana entra e abre a OS; a Ivonete entra, vê a OS no painel, categoriza e atribui ao José; o José entra, vê a OS na sua tela e dá o check; a Ana consulta o detalhe.\n        Esperado: cada etapa responde como a tela espera e a OS termina CONCLUIDO, com 4 registros de histórico e autores corretos.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.166
+    },
+    {
+      "id": "zeladoria.tests.test_ciclo_completo.CicloCompletoTests.test_ciclo_completo_em_tela_de_celular",
+      "modulo": "zeladoria.tests.test_ciclo_completo",
+      "classe": "CicloCompletoTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_ciclo_completo_em_tela_de_celular",
+      "docstring": "CT-F02 (RNF01): o mesmo ciclo em tela de 375 px, sem rolagem horizontal.\n\n        Passos: repetir o CT-F01 com os três perfis em tela de 375 x 740 com toque, medindo a largura de cada página.\n        Esperado: o ciclo termina com a OS concluída e nenhuma página tem rolagem horizontal.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 2.444
+    },
+    {
+      "id": "zeladoria.tests.test_ciclo_completo.CicloCompletoTests.test_ciclo_completo_no_navegador",
+      "modulo": "zeladoria.tests.test_ciclo_completo",
+      "classe": "CicloCompletoTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_ciclo_completo_no_navegador",
+      "docstring": "CT-F01 (RF01–RF09): ciclo completo no navegador: abrir, categorizar, atribuir, executar e concluir.\n\n        Passos: a Ana abre a OS pelo formulário; a Ivonete a encontra no painel, categoriza e atribui ao José; o José a conclui pelo celular; a Ana recarrega o detalhe.\n        Esperado: protocolo H8-XXXXXX, OS CONCLUIDO vista pela Ana e histórico RECEBIDO, AGUARDANDO_ANALISE, EM_ANDAMENTO e CONCLUIDO.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 1.901
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.ArquivosDeImplantacaoTests.test_configuracao_da_implantacao",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "ArquivosDeImplantacaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_configuracao_da_implantacao",
+      "docstring": "CT-D12 (RNF06, DEF-03): os arquivos de implantação mantêm as proteções já corrigidas e a integração contínua.\n\n        Passos: ler docker-compose.yml, render.yaml, Dockerfile e .github/workflows/testes.yml.\n        Esperado: o web espera o banco saudável (DEF-03), o Render checa /saude/, a imagem de produção não instala as dependências de teste e o workflow roda a suíte com PostgreSQL e cobertura mínima.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.CargaDemonstracaoTests.test_carga_de_demonstracao",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "CargaDemonstracaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_carga_de_demonstracao",
+      "docstring": "CT-D11 (T15, T20): a carga de demonstração cria os três perfis e OS em todos os status, sem duplicar ao rodar de novo.\n\n        Passos: rodar carregar_demonstracao duas vezes; tentar rodar com DEBUG desligado sem --forcar e com --forcar sem senha.\n        Esperado: 6 contas, 6 materiais e 6 OS (uma em cada status do ciclo) após as duas execuções; as tentativas em produção falham.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.098
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.ConfiguracaoProducaoTests.test_desenvolvimento_continua_igual",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "ConfiguracaoProducaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_desenvolvimento_continua_igual",
+      "docstring": "CT-D09 (RNF06): sem variáveis, valem os padrões do docker compose local.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.111
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.ConfiguracaoProducaoTests.test_producao_exige_chave_secreta",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "ConfiguracaoProducaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_producao_exige_chave_secreta",
+      "docstring": "CT-D07 (RNF06): com DEBUG desligado e sem DJANGO_SECRET_KEY, o sistema não sobe.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.106
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.ConfiguracaoProducaoTests.test_producao_no_render",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "ConfiguracaoProducaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_producao_no_render",
+      "docstring": "CT-D08 (RNF06): no Render, o endereço público é aceito, HTTPS é obrigatório e o banco vem da DATABASE_URL.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.119
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.GarantirCoordenacaoTests.test_cria_conta_da_coordenacao",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "GarantirCoordenacaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_cria_conta_da_coordenacao",
+      "docstring": "CT-D04 (RNF06): o deploy cria a conta inicial da coordenação a partir das variáveis de ambiente.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.393
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.GarantirCoordenacaoTests.test_nao_recria_nem_troca_a_senha",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "GarantirCoordenacaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_nao_recria_nem_troca_a_senha",
+      "docstring": "CT-D05 (RNF06): em deploys seguintes, a conta existente não é alterada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.39
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.GarantirCoordenacaoTests.test_sem_variaveis_nao_faz_nada_e_senha_curta_e_recusada",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "GarantirCoordenacaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_sem_variaveis_nao_faz_nada_e_senha_curta_e_recusada",
+      "docstring": "CT-D06 (RNF06): sem e-mail, nada é criado; com senha curta, o deploy acusa o erro.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.SaudeTests.test_saude_responde_com_o_banco",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "SaudeTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_saude_responde_com_o_banco",
+      "docstring": "CT-D10 (RNF06): /saude/ responde 200 com o banco de pé e 503 quando o banco cai, sem exigir login.\n\n        Passos: pedir /saude/ sem login; repetir simulando falha do banco (mock do cursor).\n        Esperado: {\"status\": \"ok\", \"banco\": \"ok\"} com 200; {\"status\": \"erro\"} com 503.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.019
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.SenhaDeProducaoTests.test_senha_gravada_com_pbkdf2",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "SenhaDeProducaoTests",
+      "bases": [
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_senha_gravada_com_pbkdf2",
+      "docstring": "CT-A23 (RNF04): a senha é gravada com o algoritmo real de produção (PBKDF2), sem o hash rápido dos testes.\n\n        Passos: criar um usuário com a configuração padrão de hash do projeto e ler o valor gravado na coluna senha_hash.\n        Esperado: formato pbkdf2_sha256$iterações$sal$hash com pelo menos 600 000 iterações, e a senha confere.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.57
+    },
+    {
+      "id": "zeladoria.tests.test_implantacao.VerificarImplantacaoTests.test_verificacao_pos_deploy",
+      "modulo": "zeladoria.tests.test_implantacao",
+      "classe": "VerificarImplantacaoTests",
+      "bases": [
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_verificacao_pos_deploy",
+      "docstring": "CT-D02 (RNF06, RF01, RF02): a verificação pós-deploy confere saúde, login e abertura de OS no ambiente publicado.\n\n        Passos: rodar verificar_implantacao contra o servidor de teste com uma conta de morador e --abrir-os; repetir com senha errada e com um endereço sem o sistema.\n        Esperado: as quatro etapas \"ok\" e uma OS de verificação criada com protocolo; com senha errada ou endereço errado, o comando falha (CommandError).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.39
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_acoes_oferecidas_a_cada_perfil",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_acoes_oferecidas_a_cada_perfil",
+      "docstring": "CT-E08 (RF07, RNF02): a máquina informa a cada perfil só os próximos status que ele pode usar.\n\n        Passos: consultar MaquinaEstadosOS.proximos para cada status e perfil.\n        Esperado: o morador não recebe nenhuma ação; o zelador só recebe as da execução; a coordenação recebe todas as setas.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_concluido_e_recusado_sao_finais",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_concluido_e_recusado_sao_finais",
+      "docstring": "CT-E07 (RF07): CONCLUIDO e RECUSADO são estados finais, sem transição de saída.\n\n        Passos: para cada estado final, pedir todos os status como coordenação; concluir duas vezes seguidas a mesma OS.\n        Esperado: todas as tentativas são recusadas com TransicaoInvalida; o segundo \"check\" não grava um segundo registro de conclusão.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.031
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_conclusao_preenche_a_data",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_conclusao_preenche_a_data",
+      "docstring": "CT-E05 (RF07, RF09): ao concluir, concluida_em é preenchido com o horário da conclusão.\n\n        Passos: com o relógio simulado (mock de timezone.now) em 20/11/2026 14:30, concluir uma OS em andamento.\n        Esperado: concluida_em = 20/11/2026 14:30; transições que não concluem mantêm concluida_em vazio.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.012
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_perfil_nao_autorizado_e_recusado",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_perfil_nao_autorizado_e_recusado",
+      "docstring": "CT-E03 (RF07, RNF05): perfil não autorizado para a transição é recusado (tabela de decisão perfil × transição).\n\n        Passos: para cada seta da Figura 3, tentar com cada perfil fora da lista de autorizados; tentar concluir a OS de outro zelador e com conta desativada.\n        Esperado: AcaoNaoPermitida em todos os casos e a OS continua no status original.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.054
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_recusa_exige_motivo_e_orientacao",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_recusa_exige_motivo_e_orientacao",
+      "docstring": "CT-E06 (RF07, RF11): recusar exige motivo e orientação ao morador.\n\n        Passos: recusar sem motivo, sem orientação, só com espaços e pedir RECUSADO direto pelo alterar_status; depois recusar com os dois textos.\n        Esperado: DadosInvalidos nas quatro primeiras tentativas, sem mudar a OS; na última a OS fica RECUSADO com os textos (sem espaços nas pontas).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.008
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_tabela_do_codigo_e_a_da_figura_3",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_tabela_do_codigo_e_a_da_figura_3",
+      "docstring": "CT-E01 (RF07): cada transição válida da Figura 3 é aceita (teste parametrizado).\n\n        Passos: para cada seta da Figura 3 e cada perfil autorizado, colocar a OS no status de origem e pedir o destino.\n        Esperado: a OS passa ao novo status; a tabela do código tem exatamente as 7 setas da especificação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.056
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_transicao_aceita_grava_historico",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_transicao_aceita_grava_historico",
+      "docstring": "CT-E04 (RF07, RF02): toda transição aceita grava histórico com status anterior, novo, autor e data.\n\n        Passos: percorrer RECEBIDO, AGUARDANDO_ANALISE, EM_ANDAMENTO, AGUARDANDO_MATERIAL, EM_ANDAMENTO e CONCLUIDO com os autores de cada etapa.\n        Esperado: 6 registros, na ordem, com (anterior, novo, autor) corretos e datas preenchidas e não decrescentes.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.018
+    },
+    {
+      "id": "zeladoria.tests.test_maquina_estados.TransicoesTests.test_transicoes_fora_da_figura_sao_recusadas",
+      "modulo": "zeladoria.tests.test_maquina_estados",
+      "classe": "TransicoesTests",
+      "bases": [
+        "MaquinaEstadosTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_transicoes_fora_da_figura_sao_recusadas",
+      "docstring": "CT-E02 (RF07): toda combinação (atual, novo) fora da Figura 3 é recusada, sem alterar a OS.\n\n        Passos: para os 36 pares de status menos as 7 setas válidas (29 casos, incluindo o mesmo status), pedir a mudança como coordenação.\n        Esperado: TransicaoInvalida; status e histórico da OS ficam como estavam.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.171
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.ConsumoTests.test_reenvio_pela_fila_conta_uma_vez",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "ConsumoTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_reenvio_pela_fila_conta_uma_vez",
+      "docstring": "CT-C03 (RF15, RNF03): o registro de material reenviado pela fila com a mesma chave é somado uma única vez; depois do check ainda é possível registrar.\n\n        Passos: o José conclui a OS e envia por JSON 3 lâmpadas duas vezes com a mesma chave.\n        Esperado: duas respostas 200 (a segunda com repetido=true) e quantidade 3, não 6.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.051
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.ConsumoTests.test_validacao_status_e_permissao",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "ConsumoTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_validacao_status_e_permissao",
+      "docstring": "CT-C02 (RF15, RNF05): quantidade inválida, OS sem atendimento iniciado, outro zelador e morador são recusados.\n\n        Passos: registrar 0, -1, \"abc\" e 10000; registrar numa OS ainda em análise; o Carlos e a Ana tentam registrar na OS do José.\n        Esperado: nada é gravado; a OS em análise explica que o atendimento precisa ter começado; 404 para o Carlos e 403 para a Ana.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.104
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.ConsumoTests.test_zelador_registra_e_quantidades_somam",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "ConsumoTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_zelador_registra_e_quantidades_somam",
+      "docstring": "CT-C01 (RF15): o zelador registra o material usado; o mesmo material registrado de novo soma a quantidade.\n\n        Passos: o José registra 2 lâmpadas e depois 1,5 (com vírgula); a coordenação abre a OS.\n        Esperado: um único registro de 3,50 un de Lâmpada LED 9 W (par OS-material único), de autoria do José, visível para a coordenação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.109
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.FaltaDeMaterialTests.test_aviso_de_falta_chega_a_coordenacao",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "FaltaDeMaterialTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_aviso_de_falta_chega_a_coordenacao",
+      "docstring": "CT-C04 (RF16, RF07, RF10): o zelador avisa a falta; a OS passa a aguardar material e a coordenação é notificada no menu, no painel e na página de materiais.\n\n        Passos: o José avisa a falta de tomada com um comentário; a Ivonete abre o painel e a página de materiais; o José abre a lista dele.\n        Esperado: OS AGUARDANDO_MATERIAL, alerta aberto, tomada marcada em falta e o comentário vira observação; contador 1 no menu, faixa no painel e a OS listada sob \"Tomada 10 A\"; o cartão do José mostra \"Aguardando: Tomada 10 A\".",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.112
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.FaltaDeMaterialTests.test_aviso_pela_fila_e_idempotente",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "FaltaDeMaterialTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_aviso_pela_fila_e_idempotente",
+      "docstring": "CT-C08 (RF16, RNF03): o aviso de falta reenviado pela fila com a mesma chave gera uma única transição e um único aviso.\n\n        Passos: o José envia por JSON o aviso de falta duas vezes com a mesma chave e depois a retomada duas vezes com outra chave.\n        Esperado: 200 em todas, a segunda de cada par com repetido=true; um registro AGUARDANDO_MATERIAL e um EM_ANDAMENTO a mais no histórico.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.055
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.FaltaDeMaterialTests.test_regras_e_permissoes_da_falta",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "FaltaDeMaterialTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_regras_e_permissoes_da_falta",
+      "docstring": "CT-C07 (RF16, RNF05): falta só com o atendimento em andamento; outro zelador e morador não avisam; só a coordenação vê a página de materiais; aviso repetido não duplica.\n\n        Passos: avisar falta numa OS em análise; o Carlos e a Ana avisam na OS do José; morador e zelador abrem /coordenacao/materiais/; o José avisa duas vezes a mesma tomada.\n        Esperado: a OS em análise explica a regra; 404 para o Carlos, 403 para a Ana; 403 na página de materiais; um único aviso aberto para a tomada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.089
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.FaltaDeMaterialTests.test_reposicao_retoma_as_os_que_so_esperavam_por_ele",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "FaltaDeMaterialTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_reposicao_retoma_as_os_que_so_esperavam_por_ele",
+      "docstring": "CT-C05 (RF16, RF07): \"Material reposto\" resolve os avisos e retoma as OS que só esperavam por aquele material.\n\n        Passos: a OS do José espera tomada e lâmpada; outra OS (do Bruno) espera só tomada; a Ivonete registra a tomada como reposta e depois a lâmpada.\n        Esperado: após a tomada, a OS que só esperava tomada volta a EM_ANDAMENTO (histórico de autoria da Ivonete) e a outra continua aguardando; após a lâmpada, as duas estão em andamento e nenhum material segue em falta.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.098
+    },
+    {
+      "id": "zeladoria.tests.test_materiais.FaltaDeMaterialTests.test_zelador_retoma_quando_o_material_chega",
+      "modulo": "zeladoria.tests.test_materiais",
+      "classe": "FaltaDeMaterialTests",
+      "bases": [
+        "MateriaisTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_zelador_retoma_quando_o_material_chega",
+      "docstring": "CT-C06 (RF16, RF09): com o material em mãos, o zelador retoma a OS pela ação principal e depois conclui.\n\n        Passos: o José avisa a falta; abre a OS (ação principal \"Material chegou: retomar o serviço\"); retoma; conclui.\n        Esperado: a OS volta a EM_ANDAMENTO, o aviso dela fica resolvido e a tomada deixa de estar em falta; a conclusão funciona em seguida.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.081
+    },
+    {
+      "id": "zeladoria.tests.test_migracoes.MigracaoDominiosLab03Tests.test_valores_antigos_sao_convertidos",
+      "modulo": "zeladoria.tests.test_migracoes",
+      "classe": "MigracaoDominiosLab03Tests",
+      "bases": [
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase",
+        "object"
+      ],
+      "metodo": "test_valores_antigos_sao_convertidos",
+      "docstring": "CT-M27 (DEF-02, RF05, RF06, RF12): a migração 0007 converte categoria, prioridade e origem antigas.\n\n        Passos: no esquema da 0006, gravar OS com ALVENARIA, PINTURA, URGENTE, WEB, TELEFONE e PRESENCIAL; migrar para a 0007.\n        Esperado: ALVENARIA e PINTURA viram ESTRUTURAL, URGENTE vira IMEDIATA, origem com solicitante vira MORADOR e sem solicitante vira TERCEIRO; os demais valores não mudam.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.599
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_apartamento_com_os_nao_pode_ser_excluido",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_apartamento_com_os_nao_pode_ser_excluido",
+      "docstring": "CT-M05: apartamento com OS vinculada é protegido (PROTECT).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.01
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_bloco_e_numero_validados",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_bloco_e_numero_validados",
+      "docstring": "CT-M26: bloco fora de A a I ou número não numérico são recusados na validação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_bloco_numero_unicos",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_bloco_numero_unicos",
+      "docstring": "CT-M01: não pode existir dois apartamentos com o mesmo (bloco, número).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.002
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_carga_dos_apartamentos_do_h8",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_carga_dos_apartamentos_do_h8",
+      "docstring": "CT-A19 (T20): a migração 0004 cadastra os 233 apartamentos do H8, nas faixas de cada bloco.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.01
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_mesmo_numero_em_blocos_diferentes",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_mesmo_numero_em_blocos_diferentes",
+      "docstring": "CT-M02: o mesmo número em blocos diferentes é permitido.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_restricao_financeira_padrao_falsa",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_restricao_financeira_padrao_falsa",
+      "docstring": "CT-M03: apartamento novo nasce sem restrição financeira.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_models.ApartamentoTests.test_str",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ApartamentoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_str",
+      "docstring": "CT-M04: representação textual 'bloco-numero'.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_alerta_falta_material_nasce_aberto",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_alerta_falta_material_nasce_aberto",
+      "docstring": "CT-M23: alerta de falta nasce não resolvido e some com a OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.018
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_autor_de_historico_nao_pode_ser_excluido",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_autor_de_historico_nao_pode_ser_excluido",
+      "docstring": "CT-M19: usuário que alterou status é protegido (auditoria, RF07).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_consumo_material_par_unico",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_consumo_material_par_unico",
+      "docstring": "CT-M20: não pode haver dois consumos do mesmo material na mesma OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_excluir_os_apaga_historico_e_observacoes",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_excluir_os_apaga_historico_e_observacoes",
+      "docstring": "CT-M17: histórico e observações são excluídos em cascata com a OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_historico_status_anterior_nulo_na_criacao",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_historico_status_anterior_nulo_na_criacao",
+      "docstring": "CT-M18: primeiro registro de histórico aceita status_anterior nulo.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.002
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_material_consumido_nao_pode_ser_excluido",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_material_consumido_nao_pode_ser_excluido",
+      "docstring": "CT-M22: material com consumo registrado é protegido.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.002
+    },
+    {
+      "id": "zeladoria.tests.test_models.ComposicaoTests.test_material_nome_unico",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "ComposicaoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_material_nome_unico",
+      "docstring": "CT-M21: nome de material é único.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_criacao_valida",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_criacao_valida",
+      "docstring": "CT-M10: OS com todos os campos obrigatórios é criada e validada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.011
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_descricao_obrigatoria",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_descricao_obrigatoria",
+      "docstring": "CT-M13: descrição vazia é rejeitada na validação (RF01).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_enumeracoes_invalidas_rejeitadas_na_validacao",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_enumeracoes_invalidas_rejeitadas_na_validacao",
+      "docstring": "CT-M14: status, categoria, prioridade e origem fora do domínio são rejeitados.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.016
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_excluir_zelador_mantem_os",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_excluir_zelador_mantem_os",
+      "docstring": "CT-M15: excluir o zelador não apaga a OS (SET_NULL).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.02
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_os_aberta_por_terceiro",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_os_aberta_por_terceiro",
+      "docstring": "CT-M12: OS pode ser aberta sem solicitante (terceiro / presencial).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_protocolo_unico",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_protocolo_unico",
+      "docstring": "CT-M11: protocolo é único (RF02).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_models.OrdemServicoTests.test_str",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "OrdemServicoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_str",
+      "docstring": "CT-M16: representação textual inclui protocolo e status legível.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.RestricoesBancoTests.test_banco_rejeita_categoria_prioridade_origem_e_historico_invalidos",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "RestricoesBancoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_banco_rejeita_categoria_prioridade_origem_e_historico_invalidos",
+      "docstring": "CT-M28 (DEF-01): o banco rejeita categoria, prioridade, origem e status de histórico fora do domínio.\n\n        Passos: gravar com save() direto (sem full_clean) uma OS com cada campo inválido e um histórico com status inválido.\n        Esperado: o PostgreSQL recusa cada gravação com IntegrityError; os valores antigos do DEF-02 (ALVENARIA, URGENTE, WEB) também são recusados.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.009
+    },
+    {
+      "id": "zeladoria.tests.test_models.RestricoesBancoTests.test_banco_rejeita_perfil_invalido",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "RestricoesBancoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_banco_rejeita_perfil_invalido",
+      "docstring": "CT-M25 (DEF-01): o banco rejeita perfil fora do domínio.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.RestricoesBancoTests.test_banco_rejeita_status_invalido",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "RestricoesBancoTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_banco_rejeita_status_invalido",
+      "docstring": "CT-M24 (DEF-01): o banco rejeita status fora do domínio.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.UsuarioTests.test_email_unico",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "UsuarioTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_email_unico",
+      "docstring": "CT-M06: e-mail é único entre usuários.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_models.UsuarioTests.test_perfil_invalido_rejeitado_na_validacao",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "UsuarioTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_perfil_invalido_rejeitado_na_validacao",
+      "docstring": "CT-M07: perfil fora do domínio é rejeitado pela validação do modelo.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_models.UsuarioTests.test_usuario_ativo_por_padrao",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "UsuarioTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_usuario_ativo_por_padrao",
+      "docstring": "CT-M09: usuário novo nasce ativo.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_models.UsuarioTests.test_zelador_e_coordenacao_sem_apartamento",
+      "modulo": "zeladoria.tests.test_models",
+      "classe": "UsuarioTests",
+      "bases": [
+        "BaseModelTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_zelador_e_coordenacao_sem_apartamento",
+      "docstring": "CT-M08: zelador e coordenação não precisam de apartamento.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_formulario_ja_vem_com_o_apartamento_atual",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_formulario_ja_vem_com_o_apartamento_atual",
+      "docstring": "CT-A31 (RNF02): a página mostra o apartamento atual e já lista os números do bloco dele.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.033
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_mesmo_apartamento_ou_inexistente_e_recusado",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_mesmo_apartamento_ou_inexistente_e_recusado",
+      "docstring": "CT-A30 (RF17): escolher o próprio apartamento ou um que não existe é recusado.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.053
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_morador_muda_de_apartamento",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_muda_de_apartamento",
+      "docstring": "CT-A27 (RF17): o morador troca de apartamento e a troca fica registrada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.026
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_os_antigas_ficam_no_apartamento_antigo",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_os_antigas_ficam_no_apartamento_antigo",
+      "docstring": "CT-A28 (RF02, RF14): OS antigas continuam no apartamento antigo e visíveis ao morador; as novas vão para o novo.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.042
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_senha_errada_nao_muda",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_senha_errada_nao_muda",
+      "docstring": "CT-A29 (RNF04): sem a senha correta, o apartamento não muda.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.022
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_so_morador_acessa",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_so_morador_acessa",
+      "docstring": "CT-A32 (RNF05): zelador e coordenação recebem 403; sem login, vai para o login.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.022
+    },
+    {
+      "id": "zeladoria.tests.test_mudanca_apartamento.MudancaApartamentoTests.test_troca_pela_coordenacao_no_admin_tambem_e_registrada",
+      "modulo": "zeladoria.tests.test_mudanca_apartamento",
+      "classe": "MudancaApartamentoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_troca_pela_coordenacao_no_admin_tambem_e_registrada",
+      "docstring": "CT-A33 (RF17): mudar o apartamento de um morador no Admin gera o registro com a coordenação como autora.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.052
+    },
+    {
+      "id": "zeladoria.tests.test_observacoes.ObservacoesTests.test_observacao_do_zelador_pela_fila_e_em_os_concluida",
+      "modulo": "zeladoria.tests.test_observacoes",
+      "classe": "ObservacoesTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_observacao_do_zelador_pela_fila_e_em_os_concluida",
+      "docstring": "CT-N03 (RF10, RNF03): a observação enviada pela fila com a mesma chave é gravada uma única vez, inclusive com a OS concluída.\n\n        Passos: o José conclui a OS e envia uma observação por JSON duas vezes com a mesma chave.\n        Esperado: 200 nas duas respostas (a segunda com repetido=true) e uma única observação gravada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.044
+    },
+    {
+      "id": "zeladoria.tests.test_observacoes.ObservacoesTests.test_quem_ve_a_os_registra_e_le_observacoes",
+      "modulo": "zeladoria.tests.test_observacoes",
+      "classe": "ObservacoesTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_quem_ve_a_os_registra_e_le_observacoes",
+      "docstring": "CT-N01 (RF10): morador, zelador atribuído e coordenação registram observações e todos as leem na tela da OS.\n\n        Passos: a Ana, o José e a Ivonete enviam uma observação cada; cada um abre a tela da OS.\n        Esperado: 3 observações na ordem de envio, com o primeiro nome e o perfil do autor; o histórico de status não muda.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.161
+    },
+    {
+      "id": "zeladoria.tests.test_observacoes.ObservacoesTests.test_validacao_e_acesso",
+      "modulo": "zeladoria.tests.test_observacoes",
+      "classe": "ObservacoesTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_validacao_e_acesso",
+      "docstring": "CT-N02 (RF10, RNF05): observação vazia ou longa demais é recusada; quem não vê a OS não comenta; HTML é exibido como texto.\n\n        Passos: enviar texto vazio, só espaços e com 1001 caracteres; o Bruno e o Carlos enviam na OS da Ana; a Ana envia um texto com <script>.\n        Esperado: os três textos inválidos são recusados; Bruno e Carlos recebem 404; o <script> aparece escapado na página.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.074
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_abertura_valida",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_abertura_valida",
+      "docstring": "CT-O02 (RF01, RF02): OS é criada e o morador vê o protocolo e o status.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.037
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_apartamento_nao_pode_ser_forjado",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_apartamento_nao_pode_ser_forjado",
+      "docstring": "CT-O06 (RNF05): enviar outro apartamento no POST não muda o apartamento da OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.013
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_campos_obrigatorios",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_campos_obrigatorios",
+      "docstring": "CT-O03 (RF01): sem categoria, descrição ou disponibilidade, a OS não é criada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.035
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_categoria_fora_do_dominio",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_categoria_fora_do_dominio",
+      "docstring": "CT-O05 (RF01): categoria inexistente é recusada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.015
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_descricao_curta_ou_so_espacos",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_descricao_curta_ou_so_espacos",
+      "docstring": "CT-O04 (RF01): descrição com menos de 10 caracteres úteis é recusada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.02
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_formulario_mostra_o_apartamento_da_conta",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_formulario_mostra_o_apartamento_da_conta",
+      "docstring": "CT-O01 (RF01): o formulário informa o apartamento do morador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.015
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AberturaOSTests.test_morador_sem_apartamento_e_orientado",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AberturaOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_sem_apartamento_e_orientado",
+      "docstring": "CT-O07 (RF01): morador sem apartamento é avisado e não abre OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.022
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_coordenacao_ve_qualquer_detalhe",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_ve_qualquer_detalhe",
+      "docstring": "CT-V07 (RF03): coordenação abre o detalhe de qualquer OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.059
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_detalhe_mostra_status_e_historico",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_detalhe_mostra_status_e_historico",
+      "docstring": "CT-V03 (RF02): o detalhe mostra protocolo, status e o andamento.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.015
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_lista_vazia_convida_a_abrir",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_lista_vazia_convida_a_abrir",
+      "docstring": "CT-V02 (RNF02): morador sem OS vê convite para abrir a primeira.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.012
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_minhas_os_lista_apenas_as_do_morador",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_minhas_os_lista_apenas_as_do_morador",
+      "docstring": "CT-V01 (RF02, RNF05): a lista do morador traz só as OS dele, a mais recente primeiro.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.013
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_morador_nao_ve_os_de_outro_morador_pela_url",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_nao_ve_os_de_outro_morador_pela_url",
+      "docstring": "CT-V04 (RNF05): digitar o protocolo de outra pessoa responde 404.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.012
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_protocolo_inexistente",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_protocolo_inexistente",
+      "docstring": "CT-V05: protocolo que não existe responde 404.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.011
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_telas_do_morador_barram_outros_perfis",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_telas_do_morador_barram_outros_perfis",
+      "docstring": "CT-V08 (RF17, RNF05): zelador e coordenação recebem 403 nas telas do morador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.031
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.AcompanhamentoOSTests.test_zelador_ve_detalhe_so_das_atribuidas",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "AcompanhamentoOSTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_zelador_ve_detalhe_so_das_atribuidas",
+      "docstring": "CT-V06 (RF08, RNF05): zelador abre a OS atribuída a ele e recebe 404 nas demais.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.033
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.LayoutTests.test_navegacao_por_perfil",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "LayoutTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_navegacao_por_perfil",
+      "docstring": "CT-L02 (RNF02): cada perfil vê só os atalhos que pode usar.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.046
+    },
+    {
+      "id": "zeladoria.tests.test_ordens_servico.LayoutTests.test_paginas_preparadas_para_celular",
+      "modulo": "zeladoria.tests.test_ordens_servico",
+      "classe": "LayoutTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_paginas_preparadas_para_celular",
+      "docstring": "CT-L01 (RNF01): as páginas declaram viewport para celular e carregam o CSS do sistema.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.041
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_busca_filtros_combinados_e_resultado_vazio",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_busca_filtros_combinados_e_resultado_vazio",
+      "docstring": "CT-P05 (RF03): busca por protocolo, descrição ou nome; filtros combinados; aviso quando não há resultado.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.117
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_contagem_por_status_respeita_os_outros_filtros",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_contagem_por_status_respeita_os_outros_filtros",
+      "docstring": "CT-P10 (RF03): a contagem por status mostra o tamanho de cada fila, com os demais filtros aplicados.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.045
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_detalhe_volta_ao_painel",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_detalhe_volta_ao_painel",
+      "docstring": "CT-P13 (RNF02): no detalhe, a coordenação tem atalhos para voltar ao painel e editar no Admin.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.051
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_filtro_por_bloco_e_por_apartamento",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_filtro_por_bloco_e_por_apartamento",
+      "docstring": "CT-P04 (RF03): filtra por bloco e por apartamento (aceita \"B-202\", \"b202\", \"B 202\").",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.095
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_filtro_por_categoria",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_filtro_por_categoria",
+      "docstring": "CT-P03 (RF03): o filtro por categoria traz só as OS daquela categoria.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.024
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_filtro_por_status",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_filtro_por_status",
+      "docstring": "CT-P02 (RF03): o filtro por status traz só as OS daquele status.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.047
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_filtro_por_zelador_e_sem_zelador",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_filtro_por_zelador_e_sem_zelador",
+      "docstring": "CT-P09 (RF03, RF04): filtra pelas OS de um zelador ou pelas que ainda não têm zelador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.054
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_filtros_invalidos_nao_quebram_a_pagina",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_filtros_invalidos_nao_quebram_a_pagina",
+      "docstring": "CT-P12 (RF03): apartamento inexistente ou valores estranhos mostram aviso, sem erro.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.138
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_lista_todas_as_os_da_mais_recente",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_lista_todas_as_os_da_mais_recente",
+      "docstring": "CT-P01 (RF03): o painel lista todas as OS, da mais recente para a mais antiga.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.026
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_manager_de_ordens_de_servico",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_manager_de_ordens_de_servico",
+      "docstring": "CT-S11 (RF03): as consultas do OrdemServicoManager podem ser encadeadas.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.006
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_paginacao_mantem_os_filtros",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_paginacao_mantem_os_filtros",
+      "docstring": "CT-P11 (RF03, RNF01): com muitas OS, a lista é paginada e os links de página mantêm os filtros.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.11
+    },
+    {
+      "id": "zeladoria.tests.test_painel_coordenacao.PainelCoordenacaoTests.test_so_coordenacao_acessa",
+      "modulo": "zeladoria.tests.test_painel_coordenacao",
+      "classe": "PainelCoordenacaoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_so_coordenacao_acessa",
+      "docstring": "CT-P06 (RF03, RNF05): morador e zelador recebem 403; sem login, vai para o login.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.021
+    },
+    {
+      "id": "zeladoria.tests.test_priorizacao.PriorizarTests.test_coordenacao_prioriza",
+      "modulo": "zeladoria.tests.test_priorizacao",
+      "classe": "PriorizarTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_prioriza",
+      "docstring": "CT-P21 (RF06, RNF05): a coordenação define a prioridade ao categorizar ou depois, sem mudar o status.\n\n        Passos: categorizar escolhendo prioridade alta; depois salvar prioridade imediata; tentar como morador e zelador; tentar valor inválido; tentar numa OS concluída.\n        Esperado: alta e depois imediata, status AGUARDANDO_ANALISE e histórico sem registro de prioridade; 403 para morador e zelador; valor inválido e OS concluída recusados.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.117
+    },
+    {
+      "id": "zeladoria.tests.test_priorizacao.PriorizarTests.test_painel_filtra_e_ordena_por_prioridade",
+      "modulo": "zeladoria.tests.test_priorizacao",
+      "classe": "PriorizarTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_painel_filtra_e_ordena_por_prioridade",
+      "docstring": "CT-P22 (RF06, RF03): o painel mostra a prioridade, filtra por ela e ordena das mais urgentes para as menos urgentes.\n\n        Passos: abrir OS baixa, imediata e média (além da média do setUp); filtrar por imediata; ordenar por \"Mais urgentes primeiro\".\n        Esperado: coluna Prioridade na tabela; o filtro traz só a imediata; a ordenação traz imediata, médias (mais antiga primeiro) e baixa.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.077
+    },
+    {
+      "id": "zeladoria.tests.test_priorizacao.SugestaoDePrioridadeTests.test_regra_da_zeladoria_na_abertura",
+      "modulo": "zeladoria.tests.test_priorizacao",
+      "classe": "SugestaoDePrioridadeTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_regra_da_zeladoria_na_abertura",
+      "docstring": "CT-P20 (RF06): a OS nasce com a prioridade da regra de negócio: hidráulica e elétrica urgentes são imediatas e instalações simples, baixas.\n\n        Passos: abrir OS com \"cano estourado\", \"chuveiro queimado\", \"chuveiro queimou\", \"Faísca na tomada\", \"esgoto voltando\", \"prateleira\", \"pia pingando\" e \"esgoto\" na categoria estrutural.\n        Esperado: imediata nas cinco primeiras (inclusive a forma verbal \"queimou\", achada na revisão visual), baixa, média e média (a regra só vale para hidráulica e elétrica), comparando sem acentos.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.019
+    },
+    {
+      "id": "zeladoria.tests.test_relatorios.RelatorioServiceTests.test_duracao_legivel",
+      "modulo": "zeladoria.tests.test_relatorios",
+      "classe": "RelatorioServiceTests",
+      "bases": [
+        "RelatorioTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_duracao_legivel",
+      "docstring": "CT-R02 (RF18, RNF02): o tempo de atendimento aparece em minutos, horas ou dias, com vírgula decimal.\n\n        Passos: formatar 45 min, 5 h 30, 50 h e um valor vazio.\n        Esperado: \"45 min\", \"5,5 h\", \"2,1 dias\" e \"—\".",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.0
+    },
+    {
+      "id": "zeladoria.tests.test_relatorios.RelatorioServiceTests.test_indicadores_e_distribuicoes",
+      "modulo": "zeladoria.tests.test_relatorios",
+      "classe": "RelatorioServiceTests",
+      "bases": [
+        "RelatorioTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_indicadores_e_distribuicoes",
+      "docstring": "CT-R01 (RF18): o relatório do período traz totais, tempo médio e distribuições por status, categoria, prioridade, bloco, origem e zelador.\n\n        Passos: gerar o relatório de 01/10/2026 a 31/10/2026 sobre o cenário de datas fixas.\n        Esperado: 5 OS (a de setembro fica de fora), 2 concluídas, 1 recusada, 2 em aberto, tempo médio de 36 h; hidráulica 3 e elétrica 2; bloco B 3 e A 2; 4 de morador e 1 de terceiro; José 2 atribuídas e 1 concluída (24 h), Carlos 1 e 1 (2 dias); B-202 reincidente em hidráulica; 2 lâmpadas consumidas.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.013
+    },
+    {
+      "id": "zeladoria.tests.test_relatorios.RelatorioTelaTests.test_exportacao_csv",
+      "modulo": "zeladoria.tests.test_relatorios",
+      "classe": "RelatorioTelaTests",
+      "bases": [
+        "RelatorioTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_exportacao_csv",
+      "docstring": "CT-R04 (RF18): a exportação gera um CSV para Excel com uma linha por OS do período.\n\n        Passos: baixar o CSV de outubro como coordenação; tentar baixar como morador.\n        Esperado: text/csv como anexo, BOM UTF-8, separador \";\", cabeçalho e 5 linhas em ordem de abertura; a os1 com 24,0 h de atendimento; a OS de terceiro com o nome de quem relatou; 403 para o morador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.029
+    },
+    {
+      "id": "zeladoria.tests.test_relatorios.RelatorioTelaTests.test_tela_periodo_e_acesso",
+      "modulo": "zeladoria.tests.test_relatorios",
+      "classe": "RelatorioTelaTests",
+      "bases": [
+        "RelatorioTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_tela_periodo_e_acesso",
+      "docstring": "CT-R03 (RF18, RNF05): a coordenação escolhe o período na tela; período inválido volta ao padrão com aviso; só a coordenação acessa.\n\n        Passos: abrir /coordenacao/relatorios/ com outubro; com a data final antes da inicial; sem parâmetros; como morador e como zelador.\n        Esperado: 5 OS em outubro, com as barras e os números escritos; o período invertido mostra o erro e os últimos 30 dias; sem parâmetros valem os últimos 30 dias; 403 para morador e zelador.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.095
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.AbrirOSServiceTests.test_abre_os_recebida_com_historico",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "AbrirOSServiceTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_abre_os_recebida_com_historico",
+      "docstring": "CT-S05 (RF01, RF02, RF07): OS nasce RECEBIDO, sem zelador, origem MORADOR e 1 registro de histórico.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.015
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.AbrirOSServiceTests.test_morador_sem_apartamento_nao_abre_os",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "AbrirOSServiceTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_sem_apartamento_nao_abre_os",
+      "docstring": "CT-S06 (RF01): sem apartamento vinculado, a OS não é criada.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.GeradorProtocoloTests.test_desiste_apos_varias_colisoes",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "GeradorProtocoloTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_desiste_apos_varias_colisoes",
+      "docstring": "CT-S04 (RF02): após 10 colisões seguidas, falha em vez de duplicar.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.013
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.GeradorProtocoloTests.test_formato",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "GeradorProtocoloTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_formato",
+      "docstring": "CT-S01 (RF02): protocolo no formato H8-XXXXXX, sem caracteres ambíguos.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.086
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.GeradorProtocoloTests.test_nao_sequencial_e_sem_repeticao",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "GeradorProtocoloTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_nao_sequencial_e_sem_repeticao",
+      "docstring": "CT-S02 (RF02, RNF05): 500 protocolos distintos e sem ordem previsível.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.216
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.GeradorProtocoloTests.test_tenta_novamente_quando_ha_colisao",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "GeradorProtocoloTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_tenta_novamente_quando_ha_colisao",
+      "docstring": "CT-S03 (RF02): se o protocolo sorteado já existe, sorteia outro.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.003
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.PoliticaAcessoTests.test_coordenacao_ve_todas",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "PoliticaAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_ve_todas",
+      "docstring": "CT-S09 (RF03): coordenação enxerga todas as OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.PoliticaAcessoTests.test_morador_ve_apenas_as_proprias",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "PoliticaAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_morador_ve_apenas_as_proprias",
+      "docstring": "CT-S07 (RNF05): morador só enxerga as OS que abriu.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.002
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.PoliticaAcessoTests.test_usuario_inativo_nao_ve_nada",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "PoliticaAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_usuario_inativo_nao_ve_nada",
+      "docstring": "CT-S10 (RNF04, RNF05): conta desativada não enxerga nenhuma OS.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.001
+    },
+    {
+      "id": "zeladoria.tests.test_servicos.PoliticaAcessoTests.test_zelador_ve_apenas_as_atribuidas",
+      "modulo": "zeladoria.tests.test_servicos",
+      "classe": "PoliticaAcessoTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_zelador_ve_apenas_as_atribuidas",
+      "docstring": "CT-S08 (RF08): zelador só enxerga as OS atribuídas a ele.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.002
+    },
+    {
+      "id": "zeladoria.tests.test_terceiros.OSDeTerceiroTests.test_coordenacao_registra_os_relatada_por_terceiro",
+      "modulo": "zeladoria.tests.test_terceiros",
+      "classe": "OSDeTerceiroTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_coordenacao_registra_os_relatada_por_terceiro",
+      "docstring": "CT-T01 (RF12, RF02, RF06): a coordenação registra a OS relatada pela faxineira, com origem Terceiro e o nome de quem relatou.\n\n        Passos: a Ivonete preenche \"Nova OS\" com o apartamento \"b-202\", quem relatou, categoria, descrição e disponibilidade, sem escolher prioridade.\n        Esperado: OS RECEBIDO no B-202, origem TERCEIRO, nome sem espaços nas pontas, sem solicitante, prioridade sugerida (imediata, esgoto), histórico de autoria da Ivonete; o painel marca \"Terceiro\" e o detalhe mostra quem relatou.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.073
+    },
+    {
+      "id": "zeladoria.tests.test_terceiros.OSDeTerceiroTests.test_validacao_e_acesso",
+      "modulo": "zeladoria.tests.test_terceiros",
+      "classe": "OSDeTerceiroTests",
+      "bases": [
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase",
+        "TestCase"
+      ],
+      "metodo": "test_validacao_e_acesso",
+      "docstring": "CT-T02 (RF12, RNF05): sem quem relatou ou com apartamento inexistente nada é criado; só a coordenação registra; o morador da unidade não vê a OS de terceiro.\n\n        Passos: enviar sem \"Quem relatou\" e com apartamento \"B-999\"; morador e zelador abrem \"Nova OS\"; registrar uma OS válida e o Bruno (morador do B-202) abrir Minhas OS; criar no model uma OS de terceiro sem nome e uma de morador sem solicitante.\n        Esperado: os dois envios inválidos não criam OS; 403 para morador e zelador; a OS não aparece para o Bruno; o model recusa os dois casos na validação.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.094
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.CheckConclusaoTests.test_check_conclui_a_os_atribuida",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "CheckConclusaoTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_check_conclui_a_os_atribuida",
+      "docstring": "CT-Z03 (RF09): o \"check\" de conclusão em OS atribuída ao zelador a leva a CONCLUIDO.\n\n        Passos: o José abre a OS no celular e toca em \"Concluir (dar o check)\" (POST com a chave do formulário).\n        Esperado: volta para Minhas OS com a mensagem de conclusão; a OS fica CONCLUIDO, com concluida_em e histórico de autoria do José.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.074
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.CheckConclusaoTests.test_check_em_os_nao_atribuida_e_recusado",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "CheckConclusaoTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_check_em_os_nao_atribuida_e_recusado",
+      "docstring": "CT-Z04 (RF09, RNF05): o \"check\" em OS não atribuída ao zelador é recusado.\n\n        Passos: o Carlos envia o check da OS do José; a Ana (dona da OS) envia o mesmo check.\n        Esperado: 404 para o Carlos (a OS não existe para ele) e 403 para a Ana; a OS continua EM_ANDAMENTO.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.028
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.CheckConclusaoTests.test_contrato_json_da_fila",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "CheckConclusaoTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_contrato_json_da_fila",
+      "docstring": "CT-Z11 (RNF03): as respostas dizem à fila o que fazer: 401 sem sessão, 409 quando a OS já mudou; o POST comum continua funcionando.\n\n        Passos: enviar o check sem login pedindo JSON; concluir pela coordenação; reenviar o check do José com outra chave; enviar sem JavaScript (sem chave) numa OS nova, duas vezes.\n        Esperado: 401 com ok=false; a coordenação conclui (200); o reenvio recebe 409 com a explicação; o POST comum conclui na primeira vez e mostra o erro na segunda.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.081
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.CheckConclusaoTests.test_reenvio_com_a_mesma_chave_registra_uma_vez",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "CheckConclusaoTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_reenvio_com_a_mesma_chave_registra_uma_vez",
+      "docstring": "CT-Z05 (RF09, RNF03): o reenvio do mesmo \"check\" (mesma chave de idempotência) gera um único registro.\n\n        Passos: enviar o check duas vezes com a mesma chave, como a fila faz quando a resposta se perde; usar a mesma chave em outra OS; enviar uma chave malformada.\n        Esperado: as duas primeiras respostas são 200 (a segunda com repetido=true), há 1 registro de conclusão e 1 envio gravado; a chave reaproveitada e a malformada recebem 400.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.052
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.FuncionamentoSemRedeTests.test_fila_so_na_tela_do_zelador",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "FuncionamentoSemRedeTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_fila_so_na_tela_do_zelador",
+      "docstring": "CT-Z13 (RNF03, RNF05): as páginas do zelador carregam a fila e registram o service worker; as do morador não.\n\n        Passos: abrir Minhas OS como zelador e como morador.\n        Esperado: no zelador aparecem fila-offline.js, o registro do service worker, o manifesto e o aviso de pendências; no morador, nada disso.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.035
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.FuncionamentoSemRedeTests.test_service_worker_manifesto_e_pagina_offline",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "FuncionamentoSemRedeTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_service_worker_manifesto_e_pagina_offline",
+      "docstring": "CT-Z12 (RNF03, RNF01): o service worker, o manifesto e a página sem conexão são servidos corretamente.\n\n        Passos: pedir /zelador/sw.js, /zelador/manifest.webmanifest e /zelador/offline/ sem login.\n        Esperado: o service worker é JavaScript sem cache HTTP, com a versão e os arquivos a guardar; o manifesto tem escopo /zelador/; a página offline abre (200).",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.005
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.TelaZeladorTests.test_detalhe_para_a_visita_sem_dados_de_contato",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "TelaZeladorTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_detalhe_para_a_visita_sem_dados_de_contato",
+      "docstring": "CT-Z09 (RF08, RNF05): o detalhe do zelador mostra apartamento, disponibilidade e descrição, sem dados da coordenação.\n\n        Passos: o José abre a OS da Ana (com celular cadastrado) pela tela do zelador e pelo detalhe geral.\n        Esperado: as duas URLs mostram a versão do zelador com apartamento A-101 e o horário em que pode entrar; não aparecem o celular, o link do WhatsApp nem o Admin.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.067
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.TelaZeladorTests.test_ordem_por_prioridade_e_concluidas_recentes",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "TelaZeladorTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_ordem_por_prioridade_e_concluidas_recentes",
+      "docstring": "CT-Z08 (RF06, RF08): a lista vem da mais urgente para a menos urgente, e as concluídas recentes ficam à parte.\n\n        Passos: atribuir ao José OS de prioridade baixa, imediata e média; concluir uma OS hoje e outra há 10 dias.\n        Esperado: ordem imediata, média, baixa; a concluída hoje aparece em \"Concluídas nos últimos 7 dias\" e a de 10 dias não.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.059
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.TelaZeladorTests.test_os_de_outro_zelador_pela_url",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "TelaZeladorTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_os_de_outro_zelador_pela_url",
+      "docstring": "CT-Z02 (RF08, RNF05): a OS de outro zelador acessada pela URL responde 404.\n\n        Passos: com uma OS atribuída ao Carlos, o José digita o endereço dela na tela do zelador e no detalhe geral.\n        Esperado: 404 nas duas URLs; o Carlos abre a mesma OS normalmente.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.043
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.TelaZeladorTests.test_so_zelador_acessa_a_tela",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "TelaZeladorTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_so_zelador_acessa_a_tela",
+      "docstring": "CT-Z10 (RNF05): morador e coordenação recebem 403 na tela do zelador; sem login vai para o login.\n\n        Passos: abrir /zelador/ e o detalhe do zelador como morador, como coordenação e sem login.\n        Esperado: 403, 403 e redirecionamento para /entrar/.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.032
+    },
+    {
+      "id": "zeladoria.tests.test_zelador.TelaZeladorTests.test_zelador_ve_so_as_suas_os",
+      "modulo": "zeladoria.tests.test_zelador",
+      "classe": "TelaZeladorTests",
+      "bases": [
+        "ZeladorTestCase",
+        "CenarioTestCase",
+        "TestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_zelador_ve_so_as_suas_os",
+      "docstring": "CT-Z01 (RF08, RNF05): na tela do celular o zelador vê só as OS atribuídas a ele.\n\n        Passos: atribuir duas OS ao José e uma ao Carlos, deixar uma sem zelador; abrir /zelador/ como José.\n        Esperado: aparecem só as duas OS do José; a do Carlos e a sem zelador não aparecem; o login do zelador leva direto a essa tela.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.055
+    },
+    {
+      "id": "zeladoria.tests.test_zelador_navegador.FilaCompletaSemRedeTests.test_todas_as_acoes_do_zelador_sem_rede",
+      "modulo": "zeladoria.tests.test_zelador_navegador",
+      "classe": "FilaCompletaSemRedeTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_todas_as_acoes_do_zelador_sem_rede",
+      "docstring": "CT-Z15 (RNF03, RF09, RF10, RF15): sem rede, o zelador registra material, comenta e dá o check; ao reconectar, a fila envia tudo na ordem, uma vez cada.\n\n        Passos: o José abre a OS no celular; a rede cai; ele registra 2 tomadas, escreve uma observação e conclui; a rede volta.\n        Esperado: sem rede, 3 envios na fila e nada gravado; com rede, a fila esvazia e o servidor tem 2 un de tomada, a observação e a OS CONCLUIDO com um único registro de conclusão.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 1.222
+    },
+    {
+      "id": "zeladoria.tests.test_zelador_navegador.UsabilidadeZeladorTests.test_uma_acao_principal_e_alvos_de_toque",
+      "modulo": "zeladoria.tests.test_zelador_navegador",
+      "classe": "UsabilidadeZeladorTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_uma_acao_principal_e_alvos_de_toque",
+      "docstring": "CT-Z07 (RNF02, RNF01): a tela do zelador tem uma ação principal e alvos de toque de pelo menos 44 px.\n\n        Passos: em tela de 375 px, abrir a OS do José e medir botões e links da página.\n        Esperado: existe exatamente uma ação principal, que ocupa a largura do conteúdo; todos os botões e links clicáveis têm pelo menos 44 px de altura.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.552
+    },
+    {
+      "id": "zeladoria.tests.test_zelador_navegador.ZeladorSemRedeTests.test_check_sem_rede_vai_para_a_fila",
+      "modulo": "zeladoria.tests.test_zelador_navegador",
+      "classe": "ZeladorSemRedeTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_check_sem_rede_vai_para_a_fila",
+      "docstring": "CT-Z06 (RF09, RNF03): o \"check\" feito sem rede fica na fila local e é enviado ao reconectar, uma única vez.\n\n        Passos: o José abre a OS no celular; a rede cai; ele toca em \"Concluir\"; a fila é duplicada (simula a resposta perdida e o reenvio); a rede volta.\n        Esperado: sem rede, aparece o aviso de envio salvo, o botão fica desativado e a OS continua EM_ANDAMENTO; com rede, a fila esvazia, a OS fica CONCLUIDO e há um único registro de conclusão.",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.813
+    },
+    {
+      "id": "zeladoria.tests.test_zelador_navegador.ZeladorSemRedeTests.test_telas_do_zelador_abrem_sem_rede",
+      "modulo": "zeladoria.tests.test_zelador_navegador",
+      "classe": "ZeladorSemRedeTests",
+      "bases": [
+        "SistemaTestCase",
+        "StaticLiveServerTestCase",
+        "LiveServerTestCase",
+        "TransactionTestCase",
+        "SimpleTestCase"
+      ],
+      "metodo": "test_telas_do_zelador_abrem_sem_rede",
+      "docstring": "CT-Z14 (RNF03): com o service worker ativo, as telas já visitadas abrem sem rede; as demais mostram \"Sem conexão\".\n\n        Passos: o José abre Minhas OS e a OS; o service worker é instalado; a rede cai; ele volta a Minhas OS e tenta uma OS nunca aberta.\n        Esperado: Minhas OS e a OS visitada aparecem a partir do cache; a OS nunca aberta mostra a página \"Sem conexão\".",
+      "resultado": "passou",
+      "mensagem": "",
+      "duracao_s": 0.929
+    }
+  ]
+}
