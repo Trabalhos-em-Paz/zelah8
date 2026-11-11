@@ -521,3 +521,51 @@ button:disabled, .botao--principal:disabled {
   text-align: center;
 }
 .selo--neutro { background: #e9edf1; color: var(--tinta-suave); border: 1px solid var(--linha); }
+
+/* ---------- Relatórios (RF18) ---------- */
+.conteudo:has(.relatorio) { max-width: 72rem; }
+.indicadores { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.indicador__valor {
+  font-family: var(--fonte-sinal);
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.indicador__rotulo { color: var(--tinta-suave); font-size: .9rem; }
+
+.grade-relatorio { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grade-relatorio { grid-template-columns: 1fr 1fr; } }
+.grade-relatorio .painel > * + * { margin-top: 12px; }
+
+/* Barras: série única num só tom, ponta arredondada de 4 px presa à base,
+   2 px de folga entre barras; o número fica escrito ao lado. */
+.barras { width: 100%; border-collapse: separate; border-spacing: 0 2px; }
+.barras thead th { font-size: .8rem; color: var(--tinta-suave); font-weight: 600; text-align: left; padding: 0 8px 4px 0; }
+.barras tbody th { text-align: left; font-weight: 400; padding: 4px 8px 4px 0; white-space: nowrap; width: 1%; }
+.barras__trilho { width: 100%; padding: 4px 8px; }
+.barras__barra {
+  display: block;
+  height: 14px;
+  min-width: 2px;
+  background: var(--azul);
+  border-radius: 0 4px 4px 0;
+}
+.barras__valor { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding: 4px 0; }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media print {
+  .topo, .nao-imprimir, .mensagens { display: none !important; }
+  body { background: #fff; }
+  .painel, .indicador { break-inside: avoid; border-color: #999; }
+  .barras__barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

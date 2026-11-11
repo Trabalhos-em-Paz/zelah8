@@ -1,4 +1,5 @@
 import re
+from datetime import timedelta
 from decimal import Decimal
 
 from django import forms
@@ -459,3 +460,39 @@ class OSTerceiroForm(AberturaOSForm):
 
     def clean_nome_terceiro(self):
         return self.cleaned_data["nome_terceiro"].strip()
+
+
+# ---------------------------------------------------------------------------
+# Relatórios (RF18)
+# ---------------------------------------------------------------------------
+class PeriodoRelatorioForm(forms.Form):
+    """Período do relatório (datas inclusive); padrão: os últimos 30 dias."""
+
+    DIAS_PADRAO = 30
+    MAXIMO_DIAS = 366
+
+    inicio = forms.DateField(label="De", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    fim = forms.DateField(label="Até", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+
+    @classmethod
+    def periodo_padrao(cls):
+        from django.utils import timezone
+
+        hoje = timezone.localdate()
+        return hoje - timedelta(days=cls.DIAS_PADRAO - 1), hoje
+
+    def clean(self):
+        dados = super().clean()
+        inicio, fim = dados.get("inicio"), dados.get("fim")
+        if inicio and fim:
+            if fim < inicio:
+                raise forms.ValidationError("A data final precisa ser igual ou posterior à inicial.")
+            if (fim - inicio).days >= self.MAXIMO_DIAS:
+                raise forms.ValidationError("Escolha um período de até um ano.")
+        return dados
+
+    def periodo(self):
+        """(início, fim) válidos; se o formulário tiver erro, o período padrão."""
+        if self.is_bound and self.is_valid():
+            return self.cleaned_data["inicio"], self.cleaned_data["fim"]
+        return self.periodo_padrao()

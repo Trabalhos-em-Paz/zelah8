@@ -34,6 +34,8 @@ urlpatterns = [
     path("coordenacao/os/<str:protocolo>/priorizar/", views.priorizar_os, name="priorizar_os"),
     # Recusar serviço não atendido (RF11 — incremento 2)
     path("coordenacao/os/<str:protocolo>/recusar/", views.recusar_os, name="recusar_os"),
+    # Relatórios (RF18 — incremento 3)
+    path("coordenacao/relatorios/", views.relatorios, name="relatorios"),
     # Materiais em falta e consumo (RF15, RF16 — incremento 2)
     path("coordenacao/materiais/", views.materiais, name="materiais"),
     path("coordenacao/materiais/<int:material_id>/reposto/", views.material_reposto, name="material_reposto"),

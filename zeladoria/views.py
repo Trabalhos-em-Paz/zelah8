@@ -16,7 +16,7 @@ from django.contrib.staticfiles import finders
 from django.core.paginator import Paginator
 from django.db import DatabaseError, connection, transaction
 from django.db.models import Prefetch
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -38,11 +38,13 @@ from .forms import (
     MudancaApartamentoForm,
     ObservacaoForm,
     OSTerceiroForm,
+    PeriodoRelatorioForm,
     PriorizacaoForm,
     RecusaForm,
     RestricaoForm,
 )
 from .models import AlertaFaltaMaterial, Apartamento, Material, OrdemServico, Usuario
+from .relatorios import RelatorioService
 from .servicos import (
     ApartamentoService,
     ConsultasService,
@@ -709,3 +711,27 @@ def definir_restricao(request, bloco, numero):
         else:
             messages.info(request, "Nada mudou na restrição financeira.")
     return redirect("historico_apartamento", bloco=ap.bloco, numero=ap.numero)
+
+
+# ---------------------------------------------------------------------------
+# Relatórios (RF18 — incremento 3)
+# ---------------------------------------------------------------------------
+@perfil_requerido(Usuario.COORDENACAO)
+def relatorios(request):
+    """
+    Indicadores das OS abertas no período (RF18) e exportação em CSV
+    (?formato=csv) para a planilha da coordenação.
+    """
+    inicio_padrao, fim_padrao = PeriodoRelatorioForm.periodo_padrao()
+    dados = request.GET if {"inicio", "fim"} <= set(request.GET) else None
+    form = PeriodoRelatorioForm(dados, initial={"inicio": inicio_padrao, "fim": fim_padrao})
+    inicio, fim = form.periodo()
+    if request.GET.get("formato") == "csv":
+        resposta = HttpResponse(content_type="text/csv; charset=utf-8")
+        resposta["Content-Disposition"] = f'attachment; filename="zelah8_os_{inicio:%Y%m%d}_{fim:%Y%m%d}.csv"'
+        RelatorioService.escrever_csv(resposta, inicio, fim)
+        return resposta
+    contexto = RelatorioService.gerar(inicio, fim)
+    contexto["form"] = form
+    contexto["consulta_csv"] = f"inicio={inicio:%Y-%m-%d}&fim={fim:%Y-%m-%d}&formato=csv"
+    return render(request, "zeladoria/coordenacao/relatorios.html", contexto)

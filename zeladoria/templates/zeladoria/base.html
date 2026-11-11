@@ -27,6 +27,7 @@
               <li><a href="{% url 'nova_os_terceiro' %}" {% if atual == 'nova_os_terceiro' %}aria-current="page"{% endif %}>Nova OS</a></li>
               <li><a href="{% url 'materiais' %}" {% if atual == 'materiais' %}aria-current="page"{% endif %}>Materiais{% if alertas_material_abertos %} <span class="contador" aria-label="{{ alertas_material_abertos }} avisos de falta">{{ alertas_material_abertos }}</span>{% endif %}</a></li>
               <li><a href="{% url 'apartamentos' %}" {% if atual == 'apartamentos' or atual == 'historico_apartamento' %}aria-current="page"{% endif %}>Apartamentos</a></li>
+              <li><a href="{% url 'relatorios' %}" {% if atual == 'relatorios' %}aria-current="page"{% endif %}>Relatórios</a></li>
               <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
             {% endif %}
           </ul>
