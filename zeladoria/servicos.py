@@ -12,7 +12,10 @@ import secrets
 import unicodedata
 import uuid
 
+from datetime import timedelta
+
 from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
 from django.utils import timezone
 
 from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
@@ -438,6 +441,63 @@ class ApartamentoService:
         apartamento.restricao_financeira = bool(com_restricao)
         apartamento.save(update_fields=["restricao_financeira"])  # o save() grava a data
         return True
+
+
+class ConsultasService:
+    """
+    Serviço de Consultas da arquitetura (Figura 1 do Lab 03): histórico de OS
+    por apartamento e identificação de problemas recorrentes (RF14).
+
+    Reincidência: duas ou mais OS da mesma categoria no mesmo apartamento
+    dentro da janela de 180 dias. Janela e limiar são uma proposta da equipe
+    para validar com a PO (o RF14 não fixa os números).
+    """
+
+    JANELA_REINCIDENCIA_DIAS = 180
+    LIMIAR_REINCIDENCIA = 2
+
+    @classmethod
+    def inicio_da_janela(cls):
+        return timezone.now() - timedelta(days=cls.JANELA_REINCIDENCIA_DIAS)
+
+    @staticmethod
+    def historico_apartamento(apartamento):
+        """Todas as OS da unidade (historicoOS() da Figura 2), da mais recente para a mais antiga.
+
+        Inclui as abertas por moradores antigos e por terceiros: o histórico é da
+        unidade, não da pessoa (ver MudancaApartamento)."""
+        return (OrdemServico.objects.filter(apartamento=apartamento)
+                .select_related("solicitante", "zelador").order_by("-aberta_em", "-id"))
+
+    @classmethod
+    def resumo_por_categoria(cls, apartamento):
+        """Por categoria: total de OS e quantas caíram na janela, marcando a reincidência."""
+        desde = cls.inicio_da_janela()
+        linhas = (OrdemServico.objects.filter(apartamento=apartamento).values("categoria")
+                  .annotate(total=Count("id"), recentes=Count("id", filter=Q(aberta_em__gte=desde)))
+                  .order_by("-recentes", "-total", "categoria"))
+        nomes = dict(Categoria.choices)
+        return [
+            {**linha, "nome": nomes.get(linha["categoria"], linha["categoria"]),
+             "reincidente": linha["recentes"] >= cls.LIMIAR_REINCIDENCIA}
+            for linha in linhas
+        ]
+
+    @classmethod
+    def na_mesma_categoria(cls, os_):
+        """Quantas OS do mesmo apartamento e da mesma categoria foram abertas na janela (inclui esta)."""
+        return OrdemServico.objects.filter(
+            apartamento_id=os_.apartamento_id, categoria=os_.categoria, aberta_em__gte=cls.inicio_da_janela(),
+        ).count()
+
+    @classmethod
+    def apartamentos_com_mais_os(cls, limite=10):
+        """Unidades com mais OS na janela: ponto de partida para achar problemas recorrentes."""
+        desde = cls.inicio_da_janela()
+        from .models import Apartamento
+
+        return (Apartamento.objects.annotate(recentes=Count("ordemservico", filter=Q(ordemservico__aberta_em__gte=desde)))
+                .filter(recentes__gt=0).order_by("-recentes", "bloco", "numero")[:limite])
 
 
 class MoradiaService:

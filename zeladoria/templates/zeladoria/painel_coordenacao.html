@@ -53,7 +53,7 @@
           <tr>
             <td data-rotulo="Protocolo"><a class="lista-os__protocolo" href="{% url 'detalhe_os' os.protocolo %}">{{ os.protocolo }}</a>
               <span class="tabela-os__resumo">{{ os.descricao|truncatechars:70 }}</span></td>
-            <td data-rotulo="Apartamento">{{ os.apartamento }}{% if os.apartamento.restricao_financeira %}
+            <td data-rotulo="Apartamento"><a href="{% url 'historico_apartamento' os.apartamento.bloco os.apartamento.numero %}">{{ os.apartamento }}</a>{% if os.apartamento.restricao_financeira %}
               <span class="selo selo--alerta" title="Unidade com restrição financeira (RF13)">Restrição financeira</span>{% endif %}</td>
             <td data-rotulo="Categoria">{{ os.get_categoria_display }}</td>
             <td data-rotulo="Prioridade"><span class="prioridade prioridade--{{ os.prioridade }}">{{ os.get_prioridade_display }}</span></td>

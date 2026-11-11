@@ -47,7 +47,10 @@
   <div class="painel">
     <h2>Solicitação</h2>
     <dl class="dados">
-      <dt>Apartamento</dt><dd>{{ os.apartamento }}</dd>
+      <dt>Apartamento</dt>
+      <dd>{% if user.eh_coordenacao %}<a href="{% url 'historico_apartamento' os.apartamento.bloco os.apartamento.numero %}">{{ os.apartamento }}</a>
+        {% if na_mesma_categoria > 1 %}<span class="selo selo--alerta">{{ na_mesma_categoria }}ª OS de {{ os.get_categoria_display|lower }} em {{ janela_reincidencia }} dias</span>{% endif %}
+        {% else %}{{ os.apartamento }}{% endif %}</dd>
       <dt>Categoria</dt><dd>{{ os.get_categoria_display }}</dd>
       <dt>Aberta em</dt><dd>{{ os.aberta_em|date:"d/m/Y H:i" }}</dd>
       <dt>Disponibilidade</dt><dd>{{ os.disponibilidade }}</dd>

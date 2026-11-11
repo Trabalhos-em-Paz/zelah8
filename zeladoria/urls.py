@@ -1,5 +1,5 @@
 from django.contrib.auth import views as auth_views
-from django.urls import path
+from django.urls import path, re_path
 
 from . import views
 from .forms import LoginForm
@@ -31,6 +31,12 @@ urlpatterns = [
     path("coordenacao/os/<str:protocolo>/priorizar/", views.priorizar_os, name="priorizar_os"),
     # Recusar serviço não atendido (RF11 — incremento 2)
     path("coordenacao/os/<str:protocolo>/recusar/", views.recusar_os, name="recusar_os"),
+    # Apartamentos: histórico de OS (RF14) e restrição financeira (RF13)
+    path("coordenacao/apartamentos/", views.apartamentos, name="apartamentos"),
+    re_path(r"^coordenacao/apartamentos/(?P<bloco>[A-Za-z])-(?P<numero>\d{1,4})/$",
+            views.historico_apartamento, name="historico_apartamento"),
+    re_path(r"^coordenacao/apartamentos/(?P<bloco>[A-Za-z])-(?P<numero>\d{1,4})/restricao/$",
+            views.definir_restricao, name="definir_restricao"),
     # Tela do zelador no celular (T16). Tudo sob /zelador/, que é o escopo do
     # service worker da T17: só essas páginas ficam disponíveis sem rede.
     path("zelador/", views.painel_zelador, name="painel_zelador"),

@@ -82,3 +82,86 @@ class RestricaoFinanceiraTests(CenarioTestCase):
         b202 = Apartamento.objects.get(pk=self.ap_b202.pk)
         self.assertTrue(b202.restricao_financeira)
         self.assertIsNotNone(b202.restricao_atualizada_em)
+
+
+class HistoricoApartamentoTests(CenarioTestCase):
+    """RF14 — histórico de OS por apartamento e reincidência."""
+
+    def url(self, ap):
+        return reverse("historico_apartamento", args=[ap.bloco, ap.numero])
+
+    def test_historico_inclui_moradores_antigos_e_terceiros(self):
+        """CT-H04 (RF14): o histórico da unidade traz todas as OS dela, inclusive de moradores antigos e de terceiros, da mais recente para a mais antiga.
+
+        Passos: a Ana abre uma OS no A-101 e muda para o C-305; uma OS de terceiro é registrada no A-101; o Bruno abre outra no A-101 depois de se mudar para lá.
+        Esperado: a página do A-101 lista as três OS, a mais recente primeiro, com o resumo por categoria; a OS que a Ana abrir no C-305 não aparece.
+        """
+        from zeladoria.models import OrdemServico
+        from zeladoria.servicos import MoradiaService
+
+        antiga = self.abrir_os_para(self.ana)
+        MoradiaService.trocar_apartamento(self.ana, Apartamento.objects.get(bloco="C", numero="305"), self.ana)
+        terceiro = OrdemServico.objects.create(
+            protocolo="H8-TERC22", apartamento=self.ap_a101, origem="TERCEIRO", nome_terceiro="Maria (faxineira)",
+            categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO", descricao="Lâmpada do corredor queimada",
+            disponibilidade="Manhã")
+        MoradiaService.trocar_apartamento(self.bruno, self.ap_a101, self.bruno)
+        nova = self.abrir_os_para(self.bruno)
+        fora = self.abrir_os_para(self.ana)
+
+        self.entrar(self.ivonete)
+        resp = self.client.get(self.url(self.ap_a101))
+        self.assertEqual([o.pk for o in resp.context["ordens"]], [nova.pk, terceiro.pk, antiga.pk])
+        self.assertNotContains(resp, fora.protocolo)
+        self.assertContains(resp, "Maria (faxineira)")
+        resumo = {linha["categoria"]: linha["total"] for linha in resp.context["resumo"]}
+        self.assertEqual(resumo, {"HIDRAULICA": 2, "ELETRICA": 1})
+
+    def test_reincidencia_na_janela(self):
+        """CT-H05 (RF14): duas OS da mesma categoria no apartamento em 180 dias são marcadas como reincidentes; OS mais antigas não contam.
+
+        Passos: a Ana abre duas OS hidráulicas (uma há 200 dias) e depois mais uma hoje; a coordenação abre o histórico e a OS mais nova.
+        Esperado: com uma recente e uma antiga, não há reincidência; com duas recentes, a linha Hidráulica fica "Reincidente" e a OS mostra "2ª OS de hidráulica em 180 dias".
+        """
+        from datetime import timedelta
+
+        from zeladoria.models import OrdemServico
+
+        antiga = self.abrir_os_para(self.ana)
+        OrdemServico.objects.filter(pk=antiga.pk).update(aberta_em=timezone.now() - timedelta(days=200))
+        primeira = self.abrir_os_para(self.ana)
+        self.entrar(self.ivonete)
+        resumo = self.client.get(self.url(self.ap_a101)).context["resumo"]
+        self.assertEqual((resumo[0]["recentes"], resumo[0]["total"], resumo[0]["reincidente"]), (1, 2, False))
+        self.assertNotContains(self.client.get(reverse("detalhe_os", args=[primeira.protocolo])), "ª OS de")
+
+        segunda = self.abrir_os_para(self.ana)
+        resp = self.client.get(self.url(self.ap_a101))
+        self.assertTrue(resp.context["resumo"][0]["reincidente"])
+        self.assertContains(resp, "Reincidente")
+        self.assertContains(self.client.get(reverse("detalhe_os", args=[segunda.protocolo])),
+                            "2ª OS de hidráulica em 180 dias")
+
+    def test_acesso_busca_e_ranking(self):
+        """CT-H06 (RF14, RF13, RNF05): só a coordenação vê os apartamentos; a busca aceita o formato da tela; o ranking mostra as unidades com mais OS.
+
+        Passos: morador e zelador abrem as páginas de apartamentos; a coordenação busca "a101", "Z-1" e "A-999", abre um apartamento inexistente, vê o ranking e marca a restrição pela página.
+        Esperado: 403 para morador e zelador; "a101" leva ao A-101; os dois outros mostram erro; apartamento inexistente responde 404; o ranking traz B-202 (2 OS) antes de A-101 (1 OS); a restrição fica marcada.
+        """
+        self.abrir_os_para(self.ana)
+        self.abrir_os_para(self.bruno)
+        self.abrir_os_para(self.bruno)
+        for usuario in (self.ana, self.ze):
+            self.entrar(usuario)
+            self.assertEqual(self.client.get(reverse("apartamentos")).status_code, 403)
+            self.assertEqual(self.client.get(self.url(self.ap_a101)).status_code, 403)
+        self.entrar(self.ivonete)
+        self.assertRedirects(self.client.get(reverse("apartamentos"), {"apartamento": "a101"}), self.url(self.ap_a101))
+        for texto in ("Z-1", "A-999"):
+            self.assertContains(self.client.get(reverse("apartamentos"), {"apartamento": texto}), "errorlist")
+        self.assertEqual(self.client.get("/coordenacao/apartamentos/A-999/").status_code, 404)
+        ranking = list(self.client.get(reverse("apartamentos")).context["mais_os"])
+        self.assertEqual([(str(ap), ap.recentes) for ap in ranking], [("B-202", 2), ("A-101", 1)])
+        resp = self.client.post(reverse("definir_restricao", args=["A", "101"]), {"restricao_financeira": "on"}, follow=True)
+        self.assertContains(resp, "Restrição financeira marcada para o apartamento A-101.")
+        self.assertTrue(Apartamento.objects.get(pk=self.ap_a101.pk).restricao_financeira)

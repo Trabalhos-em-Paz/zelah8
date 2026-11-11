@@ -1,0 +1,45 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Apartamentos (RF14): busca do histórico de uma unidade e as unidades com
+  mais OS na janela de reincidência. Também lista as unidades com
+  restrição financeira (RF13). Só a coordenação acessa.
+{% endcomment %}
+{% block titulo %}Apartamentos{% endblock %}
+{% block conteudo %}
+<div class="pilha medio">
+  <h1>Apartamentos</h1>
+
+  <form method="get" class="painel form-acao form-acao--linha" role="search">
+    <p>{{ form.apartamento.label_tag }} {{ form.apartamento }}
+      {% for erro in form.apartamento.errors %}<span class="errorlist">{{ erro }}</span>{% endfor %}</p>
+    <button type="submit">Ver histórico</button>
+  </form>
+
+  <section class="painel">
+    <h2>Mais OS nos últimos {{ janela }} dias</h2>
+    {% if mais_os %}
+      <table class="tabela-simples">
+        <thead><tr><th scope="col">Apartamento</th><th scope="col">OS no período</th></tr></thead>
+        <tbody>
+          {% for ap in mais_os %}
+            <tr><td><a href="{% url 'historico_apartamento' ap.bloco ap.numero %}">{{ ap }}</a>
+              {% if ap.restricao_financeira %}<span class="selo selo--alerta">Restrição financeira</span>{% endif %}</td>
+              <td>{{ ap.recentes }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="secundario">Nenhuma OS no período.</p>
+    {% endif %}
+  </section>
+
+  <section class="painel">
+    <h2>Unidades com restrição financeira</h2>
+    {% if com_restricao %}
+      <p class="acoes">{% for ap in com_restricao %}<a class="chip" href="{% url 'historico_apartamento' ap.bloco ap.numero %}">{{ ap }}</a>{% endfor %}</p>
+    {% else %}
+      <p class="secundario">Nenhuma unidade marcada.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

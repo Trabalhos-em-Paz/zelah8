@@ -8,6 +8,25 @@ from .models import Apartamento, OrdemServico, Usuario
 from .validacoes import normalizar_celular
 
 
+def apartamento_digitado(texto):
+    """
+    Converte o apartamento digitado como aparece na tela ("A-101", "a101",
+    "A 101") no cadastro correspondente. Vazio devolve None; formato errado ou
+    apartamento inexistente levantam ValidationError com a explicação.
+    """
+    texto = (texto or "").strip()
+    if not texto:
+        return None
+    achado = re.fullmatch(r"([A-Za-z])\s*-?\s*(\d{1,4})", texto)
+    if not achado:
+        raise forms.ValidationError("Use o formato bloco-número, ex.: A-101.")
+    bloco, numero = achado.group(1).upper(), str(int(achado.group(2)))
+    try:
+        return Apartamento.objects.get(bloco=bloco, numero=numero)
+    except Apartamento.DoesNotExist:
+        raise forms.ValidationError(f"O apartamento {bloco}-{numero} não está cadastrado.")
+
+
 class LoginForm(AuthenticationForm):
     """Login por e-mail (RF17, RNF04)."""
 
@@ -226,17 +245,7 @@ class FiltroPainelForm(forms.Form):
         )
 
     def clean_apartamento(self):
-        texto = self.cleaned_data.get("apartamento", "").strip()
-        if not texto:
-            return None
-        achado = re.fullmatch(r"([A-Za-z])\s*-?\s*(\d{1,4})", texto)
-        if not achado:
-            raise forms.ValidationError("Use o formato bloco-número, ex.: A-101.")
-        bloco, numero = achado.group(1).upper(), str(int(achado.group(2)))
-        try:
-            return Apartamento.objects.get(bloco=bloco, numero=numero)
-        except Apartamento.DoesNotExist:
-            raise forms.ValidationError(f"O apartamento {bloco}-{numero} não está cadastrado.")
+        return apartamento_digitado(self.cleaned_data.get("apartamento", ""))
 
     def filtrar(self, consulta):
         """Aplica os filtros válidos; um filtro com erro é simplesmente ignorado."""
@@ -362,3 +371,15 @@ class RestricaoForm(forms.Form):
         label="Unidade com restrição financeira (inadimplência)", required=False,
         help_text="Informação mantida pela coordenação e visível só para ela.",
     )
+
+
+class BuscaApartamentoForm(forms.Form):
+    """Busca do histórico de uma unidade pelo texto da tela (RF14)."""
+
+    apartamento = forms.CharField(
+        label="Apartamento", max_length=10,
+        widget=forms.TextInput(attrs={"placeholder": "Ex.: A-101", "type": "search"}),
+    )
+
+    def clean_apartamento(self):
+        return apartamento_digitado(self.cleaned_data.get("apartamento", ""))

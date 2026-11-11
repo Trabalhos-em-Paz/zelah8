@@ -24,6 +24,7 @@
             {% endif %}
             {% if user.eh_coordenacao %}
               <li><a href="{% url 'painel_coordenacao' %}" {% if atual == 'painel_coordenacao' %}aria-current="page"{% endif %}>Painel</a></li>
+              <li><a href="{% url 'apartamentos' %}" {% if atual == 'apartamentos' or atual == 'historico_apartamento' %}aria-current="page"{% endif %}>Apartamentos</a></li>
               <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
             {% endif %}
           </ul>

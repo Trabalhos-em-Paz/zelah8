@@ -28,6 +28,7 @@ from .excecoes import RegraNegocioErro
 from .forms import (
     AberturaOSForm,
     AtribuicaoForm,
+    BuscaApartamentoForm,
     CadastroMoradorForm,
     CategorizacaoForm,
     FiltroPainelForm,
@@ -35,9 +36,17 @@ from .forms import (
     ObservacaoForm,
     PriorizacaoForm,
     RecusaForm,
+    RestricaoForm,
 )
-from .models import OrdemServico, Usuario
-from .servicos import ExecucaoIdempotente, MoradiaService, OrdemServicoService, PoliticaAcesso
+from .models import Apartamento, OrdemServico, Usuario
+from .servicos import (
+    ApartamentoService,
+    ConsultasService,
+    ExecucaoIdempotente,
+    MoradiaService,
+    OrdemServicoService,
+    PoliticaAcesso,
+)
 
 
 # ---------------------------------------------------------------------------
@@ -169,6 +178,10 @@ def detalhe_os(request, protocolo):
         "observacoes": observacoes_da_os(os_),
         "form_observacao": ObservacaoForm(auto_id="obs_%s"),
     }
+    if request.user.eh_coordenacao:
+        # RF14: quantas OS desta categoria a unidade teve na janela de reincidência.
+        contexto["na_mesma_categoria"] = ConsultasService.na_mesma_categoria(os_)
+        contexto["janela_reincidencia"] = ConsultasService.JANELA_REINCIDENCIA_DIAS
     if request.user.eh_coordenacao and not os_.finalizada:
         contexto["form_categorizacao"] = CategorizacaoForm(
             initial={"categoria": os_.categoria}, auto_id="cat_%s"
@@ -510,3 +523,57 @@ def saude(request):
     except DatabaseError:
         return JsonResponse({"status": "erro", "banco": "indisponível"}, status=503)
     return JsonResponse({"status": "ok", "banco": "ok"})
+
+
+# ---------------------------------------------------------------------------
+# Apartamentos: histórico de OS (RF14) e restrição financeira (RF13)
+# ---------------------------------------------------------------------------
+@perfil_requerido(Usuario.COORDENACAO)
+def apartamentos(request):
+    """Busca de unidade e lista das que mais tiveram OS na janela de reincidência (RF14)."""
+    form = BuscaApartamentoForm(request.GET or None)
+    if form.is_bound and form.is_valid():
+        ap = form.cleaned_data["apartamento"]
+        return redirect("historico_apartamento", bloco=ap.bloco, numero=ap.numero)
+    return render(request, "zeladoria/coordenacao/apartamentos.html", {
+        "form": form,
+        "mais_os": ConsultasService.apartamentos_com_mais_os(),
+        "com_restricao": Apartamento.objects.filter(restricao_financeira=True).order_by("bloco", "numero"),
+        "janela": ConsultasService.JANELA_REINCIDENCIA_DIAS,
+    })
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+def historico_apartamento(request, bloco, numero):
+    """Histórico de OS da unidade, com o resumo por categoria e a reincidência (RF14)."""
+    ap = get_object_or_404(Apartamento, bloco=bloco.upper(), numero=str(int(numero)))
+    return render(request, "zeladoria/coordenacao/apartamento.html", {
+        "ap": ap,
+        "ordens": ConsultasService.historico_apartamento(ap),
+        "resumo": ConsultasService.resumo_por_categoria(ap),
+        "moradores": ap.usuario_set.filter(perfil=Usuario.MORADOR, ativo=True).order_by("nome"),
+        "form_restricao": RestricaoForm(initial={"restricao_financeira": ap.restricao_financeira}),
+        "janela": ConsultasService.JANELA_REINCIDENCIA_DIAS,
+        "limiar": ConsultasService.LIMIAR_REINCIDENCIA,
+    })
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def definir_restricao(request, bloco, numero):
+    """Marca ou retira a restrição financeira da unidade (RF13)."""
+    ap = get_object_or_404(Apartamento, bloco=bloco.upper(), numero=str(int(numero)))
+    form = RestricaoForm(request.POST)
+    form.is_valid()  # campo booleano opcional: sempre válido
+    com_restricao = form.cleaned_data.get("restricao_financeira", False)
+    try:
+        mudou = ApartamentoService.definir_restricao(ap, com_restricao, request.user)
+    except RegraNegocioErro as erro:
+        messages.error(request, str(erro))
+    else:
+        if mudou:
+            estado = "marcada" if com_restricao else "retirada"
+            messages.success(request, f"Restrição financeira {estado} para o apartamento {ap}.")
+        else:
+            messages.info(request, "Nada mudou na restrição financeira.")
+    return redirect("historico_apartamento", bloco=ap.bloco, numero=ap.numero)

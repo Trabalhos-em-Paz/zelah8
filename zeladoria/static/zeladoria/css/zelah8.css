@@ -486,3 +486,10 @@ button:disabled, .botao--principal:disabled {
 .filtros__marcar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .filtros__marcar label { margin: 0; font-weight: 400; }
 .filtros__marcar input { width: 20px; height: 20px; }
+
+/* ---------- Histórico por apartamento (RF14) ---------- */
+.tabela-simples { width: 100%; border-collapse: collapse; }
+.tabela-simples th, .tabela-simples td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--linha); }
+.tabela-simples th { font-size: .85rem; color: var(--tinta-suave); font-weight: 600; }
+.tabela-simples td a { display: inline-flex; align-items: center; min-height: 44px; }
+.linha--reincidente td { background: #fdf3f2; }
