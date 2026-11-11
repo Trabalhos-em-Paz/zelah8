@@ -95,3 +95,45 @@ class UsabilidadeZeladorTests(SistemaTestCase):
             .map(el => ({texto: el.textContent.trim().slice(0, 40), altura: el.getBoundingClientRect().height}))
             .filter(alvo => alvo.altura < 44)""")
         self.assertEqual(pequenos, [], f"Alvos de toque menores que 44 px: {pequenos}")
+
+
+class FilaCompletaSemRedeTests(SistemaTestCase):
+    def test_todas_as_acoes_do_zelador_sem_rede(self):
+        """CT-Z15 (RNF03, RF09, RF10, RF15): sem rede, o zelador registra material, comenta e dá o check; ao reconectar, a fila envia tudo na ordem, uma vez cada.
+
+        Passos: o José abre a OS no celular; a rede cai; ele registra 2 tomadas, escreve uma observação e conclui; a rede volta.
+        Esperado: sem rede, 3 envios na fila e nada gravado; com rede, a fila esvazia e o servidor tem 2 un de tomada, a observação e a OS CONCLUIDO com um único registro de conclusão.
+        """
+        from decimal import Decimal
+
+        from zeladoria.models import ConsumoMaterial, Material
+
+        tomada = Material.objects.create(nome="Tomada 10 A", unidade_medida="un")
+        os_ = self.os_atribuida_ao_ze()
+        pagina = self.nova_pagina(**CELULAR)
+        self.entrar(pagina, self.ze)
+        pagina.goto(f"/zelador/os/{os_.protocolo}/")
+
+        pagina.context.set_offline(True)
+        pagina.click("summary:has-text('Registrar material usado')")
+        pagina.select_option("#con_material", str(tomada.pk))
+        pagina.fill("#con_quantidade", "2")
+        pagina.click("button:has-text('Registrar')")
+        pagina.fill("#obs_texto", "Troquei a tomada e testei com o carregador.")
+        pagina.click("button:has-text('Adicionar observação')")
+        pagina.click("button:has-text('Concluir (dar o check)')")
+        pagina.wait_for_selector("#fila-aviso:not([hidden])")
+        self.assertEqual(pagina.evaluate("window.zelah8Fila.ler().length"), 3)
+        self.assertIn("3 envios salvos no celular", pagina.inner_text("#fila-aviso"))
+        self.assertFalse(ConsumoMaterial.objects.exists())
+        self.assertFalse(os_.observacoes.exists())
+
+        with pagina.expect_navigation():
+            pagina.context.set_offline(False)
+        pagina.wait_for_selector("text=concluída. Bom trabalho!")
+        self.assertEqual(pagina.evaluate("window.zelah8Fila.ler().length"), 0)
+        os_.refresh_from_db()
+        self.assertEqual(os_.status, StatusOS.CONCLUIDO)
+        self.assertEqual(ConsumoMaterial.objects.get(ordem_servico=os_).quantidade, Decimal("2.00"))
+        self.assertEqual(os_.observacoes.get().texto, "Troquei a tomada e testei com o carregador.")
+        self.assertEqual(os_.historicos.filter(status_novo=StatusOS.CONCLUIDO).count(), 1)
