@@ -336,6 +336,47 @@ form ul:not(.errorlist) { padding-left: 1.2em; }
 
 .paginacao { justify-content: center; }
 
+/* ---------- Tela da OS: atendimento pela coordenação (T12) ---------- */
+.medio { max-width: 44rem; margin: 0 auto; }
+
+/* Prioridade (RF06): imediata e alta em destaque, média e baixa discretas. */
+.prioridade {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  background: #e9edf1;
+  color: var(--tinta);
+  white-space: nowrap;
+}
+.prioridade--IMEDIATA { background: var(--erro); color: #fff; }
+.prioridade--ALTA { background: #f9e0b5; color: #6b3a00; }
+.prioridade--BAIXA { background: transparent; border: 1px solid var(--linha); color: var(--tinta-suave); }
+
+.acoes-os { border-left: 4px solid var(--azul); }
+.form-acao { margin: 0; }
+.form-acao + .form-acao, .acoes-os details { margin-top: 16px; }
+.form-acao p:last-of-type { margin-bottom: 12px; }
+
+.mais-acoes summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--azul);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.mais-acoes[open] summary { margin-bottom: 8px; }
+
+.botao--secundario {
+  background: var(--superficie);
+  color: var(--azul);
+  border: 1px solid var(--azul);
+}
+.botao--secundario:hover { background: #e7eef8; color: var(--azul-escuro); }
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

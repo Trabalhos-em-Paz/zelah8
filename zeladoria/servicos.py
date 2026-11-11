@@ -13,7 +13,7 @@ import secrets
 from django.db import transaction
 from django.utils import timezone
 
-from .dominio import Origem, Perfil, Prioridade, StatusOS
+from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
 from .excecoes import AcaoNaoPermitida, DadosInvalidos, TransicaoInvalida
 from .maquina_estados import MaquinaEstadosOS
 from .models import HistoricoStatus, OrdemServico, Usuario
@@ -161,10 +161,10 @@ class OrdemServicoService:
         if not MaquinaEstadosOS.permitida(atual, novo):
             if MaquinaEstadosOS.eh_final(atual):
                 raise TransicaoInvalida(
-                    f"A OS {os_.protocolo} está {cls._nome(atual).lower()} e não pode mais mudar de status."
+                    f"A OS {os_.protocolo} está com status “{cls._nome(atual)}” e não pode mais mudar de status."
                 )
             raise TransicaoInvalida(
-                f"Não é possível passar a OS de {cls._nome(atual).lower()} para {cls._nome(novo).lower()}."
+                f"Não é possível passar a OS de “{cls._nome(atual)}” para “{cls._nome(novo)}”."
             )
         if not MaquinaEstadosOS.perfil_autorizado(atual, novo, autor.perfil):
             raise AcaoNaoPermitida("Seu perfil não pode fazer esta mudança de status.")
@@ -209,6 +209,65 @@ class OrdemServicoService:
     def concluir(cls, os_, autor):
         """O "check" de conclusão do zelador (RF09): EM_ANDAMENTO -> CONCLUIDO."""
         return cls.alterar_status(os_, StatusOS.CONCLUIDO, autor)
+
+    # ------------------------------------------------------------------
+    # Ações da coordenação (T12 — RF04, RF05)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _exigir_coordenacao(autor, acao):
+        if not (getattr(autor, "is_active", False) and autor.perfil == Perfil.COORDENACAO):
+            raise AcaoNaoPermitida(f"Só a coordenação pode {acao}.")
+
+    @staticmethod
+    def _exigir_aberta(os_):
+        if MaquinaEstadosOS.eh_final(os_.status):
+            raise TransicaoInvalida(
+                f"A OS {os_.protocolo} está com status “{StatusOS(os_.status).label}” e não pode mais ser alterada."
+            )
+
+    @classmethod
+    def categorizar(cls, os_, categoria, autor):
+        """
+        A coordenação confirma ou corrige a categoria informada pelo morador
+        (RF05). Uma OS RECEBIDO passa a AGUARDANDO_ANALISE; nos demais status
+        abertos só a categoria muda (correção depois da visita, por exemplo).
+        """
+        cls._exigir_coordenacao(autor, "categorizar a OS")
+        if categoria not in Categoria.values:
+            raise DadosInvalidos("Escolha uma das categorias da zeladoria.")
+        with transaction.atomic():
+            travada = cls._travar(os_)
+            cls._exigir_aberta(travada)
+            if travada.categoria != categoria:
+                travada.categoria = categoria
+                travada.save(update_fields=["categoria"])
+            if travada.status == StatusOS.RECEBIDO:
+                cls._transicionar(travada, StatusOS.AGUARDANDO_ANALISE, autor)
+        os_.refresh_from_db()
+        return os_
+
+    @classmethod
+    def atribuir(cls, os_, zelador, autor):
+        """
+        Atribui a OS a um zelador ativo (RF04). Em AGUARDANDO_ANALISE o
+        atendimento começa (EM_ANDAMENTO, Figura 3); em EM_ANDAMENTO ou
+        AGUARDANDO_MATERIAL é uma reatribuição e o status não muda.
+        A OS precisa ter sido categorizada antes (RECEBIDO é recusado).
+        """
+        cls._exigir_coordenacao(autor, "atribuir a OS")
+        if zelador is None or zelador.perfil != Perfil.ZELADOR or not zelador.is_active:
+            raise DadosInvalidos("Escolha um zelador ativo para a OS.")
+        with transaction.atomic():
+            travada = cls._travar(os_)
+            cls._exigir_aberta(travada)
+            if travada.status == StatusOS.RECEBIDO:
+                raise TransicaoInvalida("Categorize a OS antes de atribuí-la a um zelador.")
+            travada.zelador = zelador
+            travada.save(update_fields=["zelador"])
+            if travada.status == StatusOS.AGUARDANDO_ANALISE:
+                cls._transicionar(travada, StatusOS.EM_ANDAMENTO, autor)
+        os_.refresh_from_db()
+        return os_
 
     @classmethod
     def recusar(cls, os_, motivo, orientacao, autor):

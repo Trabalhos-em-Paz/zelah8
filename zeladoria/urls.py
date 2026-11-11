@@ -24,4 +24,7 @@ urlpatterns = [
     path("os/<str:protocolo>/", views.detalhe_os, name="detalhe_os"),
     # Painel da coordenação (T11)
     path("coordenacao/", views.painel_coordenacao, name="painel_coordenacao"),
+    # Categorizar e atribuir (T12 — RF04, RF05)
+    path("coordenacao/os/<str:protocolo>/categorizar/", views.categorizar_os, name="categorizar_os"),
+    path("coordenacao/os/<str:protocolo>/atribuir/", views.atribuir_os, name="atribuir_os"),
 ]

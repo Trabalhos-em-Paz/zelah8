@@ -1,7 +1,13 @@
 {% extends "zeladoria/base.html" %}
+{% comment %}
+  Detalhe da OS (RF02). A mesma página atende os três perfis; a view já
+  filtrou a OS pela PoliticaAcesso, e cada bloco abaixo só aparece para
+  quem pode usá-lo. Dados de contato e ações da coordenação não chegam ao
+  HTML de morador e zelador (RNF05).
+{% endcomment %}
 {% block titulo %}OS {{ os.protocolo }}{% endblock %}
 {% block conteudo %}
-<div class="pilha estreito">
+<div class="pilha {% if user.eh_coordenacao %}medio{% else %}estreito{% endif %}">
   {% if user.eh_morador %}<p><a href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
   {% if user.eh_coordenacao %}
     <p class="acoes"><a href="{% url 'painel_coordenacao' %}">Voltar ao painel</a>
@@ -12,6 +18,9 @@
     <p class="canhoto__rotulo">Protocolo da ordem de serviço</p>
     <p class="canhoto__protocolo">{{ os.protocolo }}</p>
     <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+    {% if not user.eh_morador %}
+      <span class="prioridade prioridade--{{ os.prioridade }}">Prioridade {{ os.get_prioridade_display|lower }}</span>
+    {% endif %}
   </section>
 
   {% if os.status == "RECUSADO" %}
@@ -22,6 +31,10 @@
     </div>
   {% endif %}
 
+  {% if user.eh_coordenacao and not os.finalizada %}
+    {% include "zeladoria/_acoes_coordenacao.html" %}
+  {% endif %}
+
   <div class="painel">
     <h2>Solicitação</h2>
     <dl class="dados">
@@ -29,6 +42,12 @@
       <dt>Categoria</dt><dd>{{ os.get_categoria_display }}</dd>
       <dt>Aberta em</dt><dd>{{ os.aberta_em|date:"d/m/Y H:i" }}</dd>
       <dt>Disponibilidade</dt><dd>{{ os.disponibilidade }}</dd>
+      {% if user.eh_coordenacao %}
+        <dt>Aberta por</dt>
+        <dd>{% if os.solicitante %}{{ os.solicitante.nome }}{% if os.solicitante.celular %} · <a href="{{ os.solicitante.link_whatsapp }}" target="_blank" rel="noopener">{{ os.solicitante.celular_formatado }}</a>{% endif %}{% else %}{{ os.nome_terceiro|default:"—" }}{% endif %}
+          <span class="secundario">({{ os.get_origem_display|lower }})</span></dd>
+        <dt>Zelador</dt><dd>{{ os.zelador.nome|default:"Sem zelador" }}</dd>
+      {% endif %}
       {% if os.concluida_em %}<dt>Concluída em</dt><dd>{{ os.concluida_em|date:"d/m/Y H:i" }}</dd>{% endif %}
     </dl>
     <h3 style="margin-top:16px">Descrição</h3>
@@ -40,7 +59,7 @@
     {% if historico %}
       <ol class="linha-tempo">
         {% for h in historico %}
-          <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}</span></li>
+          <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}{% if h.autor %} · {{ h.autor }}{% endif %}</span></li>
         {% endfor %}
       </ol>
     {% else %}

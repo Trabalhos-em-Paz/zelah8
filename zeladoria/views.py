@@ -1,13 +1,85 @@
+"""
+Camada de apresentação (View do MTV): recebe a requisição, chama a camada
+de aplicação (servicos.py) e escolhe o template ou a resposta JSON.
+
+As views não aplicam regras de negócio: visibilidade passa pela
+PoliticaAcesso e toda mudança na OS passa pelo OrdemServicoService.
+"""
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import transaction
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 
 from .autorizacao import perfil_requerido
-from .forms import AberturaOSForm, CadastroMoradorForm, FiltroPainelForm, MudancaApartamentoForm
+from .excecoes import RegraNegocioErro
+from .forms import (
+    AberturaOSForm,
+    AtribuicaoForm,
+    CadastroMoradorForm,
+    CategorizacaoForm,
+    FiltroPainelForm,
+    MudancaApartamentoForm,
+)
 from .models import OrdemServico, Usuario
 from .servicos import MoradiaService, OrdemServicoService, PoliticaAcesso
+
+
+# ---------------------------------------------------------------------------
+# Utilitários das ações sobre a OS
+# ---------------------------------------------------------------------------
+def quer_json(request):
+    """True quando a ação veio por fetch (fila offline do zelador, RNF03)."""
+    return "application/json" in request.headers.get("Accept", "")
+
+
+def _destino(request, os_):
+    """Página para onde voltar depois da ação: ``proximo`` (se for deste site) ou a OS."""
+    proximo = request.POST.get("proximo") or request.GET.get("proximo")
+    if proximo and url_has_allowed_host_and_scheme(
+        proximo, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return proximo
+    return reverse("detalhe_os", args=[os_.protocolo])
+
+
+def responder_acao(request, os_, mensagem=None, erro=None, status_http=400, extra=None):
+    """
+    Resposta comum às ações sobre uma OS.
+
+    - Pelo navegador (formulário comum): mensagem na tela e redirecionamento
+      de volta (padrão Post/Redirect/Get, evita reenvio ao recarregar).
+    - Por fetch, pedindo JSON: ``{"ok", "mensagem"|"erro", "status", ...}``.
+      A fila offline usa o código HTTP para decidir se tenta de novo.
+    """
+    if quer_json(request):
+        dados = {
+            "ok": erro is None,
+            "protocolo": os_.protocolo,
+            "status": os_.status,
+            "status_nome": os_.get_status_display(),
+        }
+        dados["erro" if erro else "mensagem"] = erro or mensagem
+        dados.update(extra or {})
+        return JsonResponse(dados, status=status_http if erro else 200)
+    if erro:
+        messages.error(request, erro)
+    else:
+        messages.success(request, mensagem)
+    return redirect(_destino(request, os_))
+
+
+def primeiro_erro(form):
+    """Primeira mensagem de erro do formulário, para exibir junto da ação."""
+    for erros in form.errors.values():
+        if erros:
+            return erros[0]
+    return "Confira os dados informados."
 
 
 @login_required
@@ -46,22 +118,81 @@ def minhas_os(request):
     return render(request, "zeladoria/minhas_os.html", {"ordens": ordens})
 
 
+def historico_da_os(os_, usuario):
+    """
+    Andamento da OS para a tela. O nome de quem fez cada mudança só aparece
+    para a coordenação; morador e zelador veem o status e a data.
+    """
+    nomes_status = dict(OrdemServico.STATUS_CHOICES)
+    mostrar_autor = usuario.eh_coordenacao
+    return [
+        {
+            "status": nomes_status.get(h.status_novo, h.status_novo),
+            "quando": h.alterado_em,
+            "autor": h.alterado_por.nome if mostrar_autor else None,
+        }
+        for h in os_.historicos.select_related("alterado_por").order_by("alterado_em", "id")
+    ]
+
+
 @login_required
 def detalhe_os(request, protocolo):
     """
     Situação e histórico de uma OS. A busca passa pela PoliticaAcesso:
     uma OS que o usuário não pode ver responde 404, como se não existisse.
+    Para a coordenação, a mesma página traz as ações do atendimento (T12).
     """
     os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
-    nomes_status = dict(OrdemServico.STATUS_CHOICES)
-    historico = [
-        {
-            "status": nomes_status.get(h.status_novo, h.status_novo),
-            "quando": h.alterado_em,
-        }
-        for h in os_.historicos.order_by("alterado_em", "id")
-    ]
-    return render(request, "zeladoria/detalhe_os.html", {"os": os_, "historico": historico})
+    contexto = {"os": os_, "historico": historico_da_os(os_, request.user)}
+    if request.user.eh_coordenacao and not os_.finalizada:
+        contexto["form_categorizacao"] = CategorizacaoForm(
+            initial={"categoria": os_.categoria}, auto_id="cat_%s"
+        )
+        contexto["form_atribuicao"] = AtribuicaoForm(initial={"zelador": os_.zelador_id}, auto_id="atr_%s")
+    return render(request, "zeladoria/detalhe_os.html", contexto)
+
+
+# ---------------------------------------------------------------------------
+# Ações da coordenação sobre a OS (T12 — RF04, RF05)
+# ---------------------------------------------------------------------------
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def categorizar_os(request, protocolo):
+    """Confirma ou corrige a categoria (RF05) e, se escolhido, já atribui (RF04)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = CategorizacaoForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    zelador = form.cleaned_data.get("zelador")
+    try:
+        # Categorizar e atribuir juntos: ou as duas mudanças valem, ou nenhuma.
+        with transaction.atomic():
+            OrdemServicoService.categorizar(os_, form.cleaned_data["categoria"], request.user)
+            if zelador:
+                OrdemServicoService.atribuir(os_, zelador, request.user)
+    except RegraNegocioErro as erro:
+        os_.refresh_from_db()
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    mensagem = f"OS {os_.protocolo} categorizada como {os_.get_categoria_display().lower()}."
+    if zelador:
+        mensagem += f" Atribuída a {zelador.nome}."
+    return responder_acao(request, os_, mensagem)
+
+
+@perfil_requerido(Usuario.COORDENACAO)
+@require_POST
+def atribuir_os(request, protocolo):
+    """Atribui ou reatribui a OS a um zelador ativo (RF04)."""
+    os_ = get_object_or_404(PoliticaAcesso.os_visiveis_para(request.user), protocolo=protocolo)
+    form = AtribuicaoForm(request.POST)
+    if not form.is_valid():
+        return responder_acao(request, os_, erro=primeiro_erro(form))
+    zelador = form.cleaned_data["zelador"]
+    try:
+        OrdemServicoService.atribuir(os_, zelador, request.user)
+    except RegraNegocioErro as erro:
+        return responder_acao(request, os_, erro=str(erro), status_http=erro.status_http)
+    return responder_acao(request, os_, f"OS {os_.protocolo} atribuída a {zelador.nome}.")
 
 
 

@@ -1,0 +1,35 @@
+{% comment %}
+  Ações da coordenação sobre uma OS aberta (T12 — RF04, RF05).
+  Só é incluído para o perfil de coordenação e OS que não estão finalizadas;
+  as views conferem tudo de novo no servidor (RNF05).
+{% endcomment %}
+<section class="painel acoes-os" aria-labelledby="titulo-atendimento">
+  <h2 id="titulo-atendimento">Atendimento</h2>
+
+  {% if os.status == "RECEBIDO" %}
+    {# Primeira análise: confirmar a categoria e, se já souber, o zelador. #}
+    <form method="post" action="{% url 'categorizar_os' os.protocolo %}" class="form-acao">
+      {% csrf_token %}
+      <p class="secundario">Confirme ou corrija a categoria informada pelo morador. Se já souber quem vai atender, escolha o zelador.</p>
+      <p>{{ form_categorizacao.categoria.label_tag }} {{ form_categorizacao.categoria }}</p>
+      <p>{{ form_categorizacao.zelador.label_tag }} {{ form_categorizacao.zelador }}</p>
+      <button type="submit">Categorizar</button>
+    </form>
+  {% else %}
+    {# Atribuir (AGUARDANDO_ANALISE) ou trocar o responsável (em atendimento). #}
+    <form method="post" action="{% url 'atribuir_os' os.protocolo %}" class="form-acao">
+      {% csrf_token %}
+      <p>{{ form_atribuicao.zelador.label_tag }} {{ form_atribuicao.zelador }}</p>
+      <button type="submit">{% if os.zelador %}Reatribuir{% else %}Atribuir e iniciar atendimento{% endif %}</button>
+    </form>
+
+    <details class="mais-acoes">
+      <summary>Corrigir a categoria</summary>
+      <form method="post" action="{% url 'categorizar_os' os.protocolo %}" class="form-acao">
+        {% csrf_token %}
+        <p>{{ form_categorizacao.categoria.label_tag }} {{ form_categorizacao.categoria }}</p>
+        <button type="submit" class="botao--secundario">Salvar categoria</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

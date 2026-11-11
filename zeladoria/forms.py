@@ -254,3 +254,48 @@ class FiltroPainelForm(forms.Form):
     @property
     def tem_filtro(self):
         return any(self.data.get(campo) for campo in self.fields)
+
+
+# ---------------------------------------------------------------------------
+# Ações da coordenação sobre a OS (T12 — RF04, RF05)
+# ---------------------------------------------------------------------------
+def zeladores_ativos():
+    """Zeladores que podem receber OS: perfil ZELADOR e conta ativa (CT-P08)."""
+    return Usuario.objects.filter(perfil=Usuario.ZELADOR, ativo=True).order_by("nome")
+
+
+class ZeladorChoiceField(forms.ModelChoiceField):
+    """Lista de zeladores mostrando só o nome (o __str__ do Usuario traz o perfil)."""
+
+    def label_from_instance(self, obj):
+        return obj.nome
+
+
+class CategorizacaoForm(forms.Form):
+    """
+    Categorizar a OS (RF05) e, opcionalmente, já atribuí-la a um zelador
+    (RF04). Usado na tela da OS quando ela está RECEBIDO.
+    """
+
+    categoria = forms.ChoiceField(label="Categoria", choices=OrdemServico.CATEGORIA_CHOICES)
+    zelador = ZeladorChoiceField(
+        label="Atribuir a", queryset=Usuario.objects.none(), required=False,
+        empty_label="Atribuir depois",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zelador"].queryset = zeladores_ativos()
+
+
+class AtribuicaoForm(forms.Form):
+    """Atribuir ou reatribuir a OS a um zelador ativo (RF04)."""
+
+    zelador = ZeladorChoiceField(
+        label="Zelador", queryset=Usuario.objects.none(), empty_label="Selecione o zelador",
+        error_messages={"invalid_choice": "Escolha um zelador ativo da lista."},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["zelador"].queryset = zeladores_ativos()
