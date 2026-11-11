@@ -432,6 +432,26 @@ button:disabled, .botao--principal:disabled {
 .form--pendente { opacity: .85; }
 .mensagem--info { border-color: #c46a00; background: #fdf1e1; }
 
+/* ---------- Usabilidade no celular (T18 — RNF01, RNF02) ----------
+   Todo alvo de toque tem pelo menos 44 px de altura (recomendação de
+   acessibilidade das diretrizes da Apple e do WCAG 2.5.5), medido no
+   navegador pelo caso CT-Z07. */
+.marca { display: inline-flex; align-items: center; min-height: 44px; }
+.nav a { display: flex; align-items: center; min-height: 44px; }
+.botao--discreto { min-height: 44px; }
+.link-voltar { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 719px) {
+  /* Na tela do zelador a ação principal fica sempre à vista, presa ao pé da
+     tela, para ser alcançada com o polegar sem rolar a página. */
+  .tela-zelador .acao-principal {
+    position: sticky;
+    bottom: 0;
+    padding: 12px 0;
+    background: linear-gradient(to bottom, rgba(243, 245, 247, 0), var(--papel) 30%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }

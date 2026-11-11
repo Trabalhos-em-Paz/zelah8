@@ -71,3 +71,27 @@ class ZeladorSemRedeTests(SistemaTestCase):
         pagina.goto("/zelador/os/H8-ZZZZZZ/")
         self.assertIn("Sem conexão", pagina.inner_text("h1"))
         pagina.context.set_offline(False)
+
+
+class UsabilidadeZeladorTests(SistemaTestCase):
+    def test_uma_acao_principal_e_alvos_de_toque(self):
+        """CT-Z07 (RNF02, RNF01): a tela do zelador tem uma ação principal e alvos de toque de pelo menos 44 px.
+
+        Passos: em tela de 375 px, abrir a OS do José e medir botões e links da página.
+        Esperado: existe exatamente uma ação principal, que ocupa a largura do conteúdo; todos os botões e links clicáveis têm pelo menos 44 px de altura.
+        """
+        os_ = self.os_atribuida_ao_ze()
+        pagina = self.nova_pagina(**CELULAR)
+        self.entrar(pagina, self.ze)
+        pagina.goto(f"/zelador/os/{os_.protocolo}/")
+
+        self.assertEqual(pagina.locator(".botao--principal").count(), 1)
+        principal = pagina.locator(".botao--principal").bounding_box()
+        self.assertGreaterEqual(principal["height"], 44)
+        self.assertGreaterEqual(principal["width"], 300)
+
+        pequenos = pagina.evaluate("""() => Array.from(document.querySelectorAll('a, button, summary'))
+            .filter(el => el.offsetParent !== null)
+            .map(el => ({texto: el.textContent.trim().slice(0, 40), altura: el.getBoundingClientRect().height}))
+            .filter(alvo => alvo.altura < 44)""")
+        self.assertEqual(pequenos, [], f"Alvos de toque menores que 44 px: {pequenos}")

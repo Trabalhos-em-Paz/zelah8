@@ -8,7 +8,7 @@
 {% block titulo %}Apto {{ os.apartamento }} · {{ os.protocolo }}{% endblock %}
 {% block conteudo %}
 <div class="pilha estreito tela-zelador">
-  <p><a href="{% url 'painel_zelador' %}">Voltar para Minhas OS</a></p>
+  <p><a class="link-voltar" href="{% url 'painel_zelador' %}">Voltar para Minhas OS</a></p>
 
   <section class="canhoto" aria-label="Ordem de serviço">
     <p class="canhoto__rotulo">Apartamento</p>

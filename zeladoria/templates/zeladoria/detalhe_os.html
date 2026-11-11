@@ -8,10 +8,10 @@
 {% block titulo %}OS {{ os.protocolo }}{% endblock %}
 {% block conteudo %}
 <div class="pilha {% if user.eh_coordenacao %}medio{% else %}estreito{% endif %}">
-  {% if user.eh_morador %}<p><a href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
+  {% if user.eh_morador %}<p><a class="link-voltar" href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
   {% if user.eh_coordenacao %}
-    <p class="acoes"><a href="{% url 'painel_coordenacao' %}">Voltar ao painel</a>
-      <a href="{% url 'admin:zeladoria_ordemservico_change' os.pk %}">Editar no Admin</a></p>
+    <p class="acoes"><a class="link-voltar" href="{% url 'painel_coordenacao' %}">Voltar ao painel</a>
+      <a class="link-voltar" href="{% url 'admin:zeladoria_ordemservico_change' os.pk %}">Editar no Admin</a></p>
   {% endif %}
 
   <section class="canhoto" aria-label="Protocolo">
