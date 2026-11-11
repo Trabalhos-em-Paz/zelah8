@@ -16,12 +16,13 @@ class SugestaoDePrioridadeTests(CenarioTestCase):
     def test_regra_da_zeladoria_na_abertura(self):
         """CT-P20 (RF06): a OS nasce com a prioridade da regra de negócio: hidráulica e elétrica urgentes são imediatas e instalações simples, baixas.
 
-        Passos: abrir OS com "cano estourado", "chuveiro queimado", "Faísca na tomada", "esgoto voltando", "prateleira", "pia pingando" e "esgoto" na categoria estrutural.
-        Esperado: imediata, imediata, imediata, imediata, baixa, média e média (a regra só vale para hidráulica e elétrica), comparando sem acentos.
+        Passos: abrir OS com "cano estourado", "chuveiro queimado", "chuveiro queimou", "Faísca na tomada", "esgoto voltando", "prateleira", "pia pingando" e "esgoto" na categoria estrutural.
+        Esperado: imediata nas cinco primeiras (inclusive a forma verbal "queimou", achada na revisão visual), baixa, média e média (a regra só vale para hidráulica e elétrica), comparando sem acentos.
         """
         casos = [
             ("HIDRAULICA", "O cano do banheiro estourou e está jorrando água.", Prioridade.IMEDIATA),
             ("ELETRICA", "Chuveiro queimado, sem água quente.", Prioridade.IMEDIATA),
+            ("ELETRICA", "O chuveiro queimou e não esquenta mais.", Prioridade.IMEDIATA),
             ("ELETRICA", "Faísca saindo da tomada da cozinha.", Prioridade.IMEDIATA),
             ("HIDRAULICA", "Esgoto voltando pelo ralo do box.", Prioridade.IMEDIATA),
             ("INSTALACAO", "Instalar uma prateleira acima da mesa.", Prioridade.BAIXA),

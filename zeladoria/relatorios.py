@@ -45,7 +45,7 @@ def _com_percentual(linhas, total):
     maior = max((linha["total"] for linha in linhas), default=0)
     for linha in linhas:
         linha["percentual"] = round(100 * linha["total"] / total) if total else 0
-        linha["largura"] = round(100 * linha["total"] / maior) if maior else 0
+        linha["largura"] = max(1, round(100 * linha["total"] / maior)) if linha["total"] else 0
     return linhas
 
 

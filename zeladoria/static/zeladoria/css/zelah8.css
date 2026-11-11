@@ -142,7 +142,7 @@ form p { margin: 0 0 16px; }
 label { display: block; font-weight: 600; margin-bottom: 4px; }
 
 input[type="text"], input[type="email"], input[type="password"],
-input[type="search"], input[type="tel"], select, textarea {
+input[type="search"], input[type="tel"], input[type="date"], select, textarea {
   width: 100%;
   font: inherit;
   padding: 10px 12px;
@@ -550,13 +550,12 @@ button:disabled, .botao--principal:disabled {
 /* Barras: série única num só tom, ponta arredondada de 4 px presa à base,
    2 px de folga entre barras; o número fica escrito ao lado. */
 .barras { width: 100%; border-collapse: separate; border-spacing: 0 2px; }
-.barras thead th { font-size: .8rem; color: var(--tinta-suave); font-weight: 600; text-align: left; padding: 0 8px 4px 0; }
+.barras thead th { font-size: .8rem; color: var(--tinta-suave); font-weight: 600; text-align: left; padding: 0 8px 4px 0; white-space: nowrap; }
 .barras tbody th { text-align: left; font-weight: 400; padding: 4px 8px 4px 0; white-space: nowrap; width: 1%; }
 .barras__trilho { width: 100%; padding: 4px 8px; }
 .barras__barra {
   display: block;
   height: 14px;
-  min-width: 2px;
   background: var(--azul);
   border-radius: 0 4px 4px 0;
 }

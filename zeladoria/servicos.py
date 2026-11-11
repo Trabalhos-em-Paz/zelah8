@@ -121,7 +121,7 @@ class SugestorPrioridade:
 
     URGENTES = (
         "estour", "esgoto", "alag", "inund", "jorr", "curto", "faisca", "fumaca",
-        "choque", "queimad", "cheiro de queimado", "sem energia", "sem luz", "sem agua",
+        "choque", "queim", "sem energia", "sem luz", "sem agua",
     )
     BAIXA_COMPLEXIDADE = (
         "prateleira", "cabide", "movel", "moveis", "quadro", "suporte", "cortina", "varal", "gancho",

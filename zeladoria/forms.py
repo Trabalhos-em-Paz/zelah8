@@ -232,7 +232,7 @@ class FiltroPainelForm(forms.Form):
         label="Ordenar por", required=False,
         choices=[("", "Mais recentes"), ("prioridade", "Mais urgentes primeiro")],
     )
-    restricao = forms.BooleanField(label="Só unidades com restrição financeira", required=False)
+    restricao = forms.BooleanField(label="Só unidades com restrição financeira", required=False, label_suffix="")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -370,7 +370,7 @@ class RecusaForm(forms.Form):
 # ---------------------------------------------------------------------------
 class RestricaoForm(forms.Form):
     restricao_financeira = forms.BooleanField(
-        label="Unidade com restrição financeira (inadimplência)", required=False,
+        label="Unidade com restrição financeira (inadimplência)", required=False, label_suffix="",
         help_text="Informação mantida pela coordenação e visível só para ela.",
     )
 
