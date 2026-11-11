@@ -211,6 +211,7 @@ class FiltroPainelForm(forms.Form):
         label="Ordenar por", required=False,
         choices=[("", "Mais recentes"), ("prioridade", "Mais urgentes primeiro")],
     )
+    restricao = forms.BooleanField(label="Só unidades com restrição financeira", required=False)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -248,6 +249,8 @@ class FiltroPainelForm(forms.Form):
             consulta = consulta.por_categoria(dados["categoria"])
         if dados.get("prioridade"):
             consulta = consulta.filter(prioridade=dados["prioridade"])
+        if dados.get("restricao"):
+            consulta = consulta.filter(apartamento__restricao_financeira=True)
         if dados.get("bloco"):
             consulta = consulta.por_bloco(dados["bloco"])
         if dados.get("apartamento"):
@@ -348,4 +351,14 @@ class RecusaForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Ex.: procure a empresa de manutenção indicada pela administração do H8."}),
         help_text="O morador vê o motivo e esta orientação na tela da OS. Indique um técnico externo, se houver.",
         error_messages={"required": "Escreva a orientação ao morador."},
+    )
+
+
+# ---------------------------------------------------------------------------
+# Restrição financeira da unidade (RF13)
+# ---------------------------------------------------------------------------
+class RestricaoForm(forms.Form):
+    restricao_financeira = forms.BooleanField(
+        label="Unidade com restrição financeira (inadimplência)", required=False,
+        help_text="Informação mantida pela coordenação e visível só para ela.",
     )

@@ -28,6 +28,7 @@
     <p>{{ form.zelador.label_tag }} {{ form.zelador }}</p>
     <p>{{ form.prioridade.label_tag }} {{ form.prioridade }}</p>
     <p>{{ form.ordem.label_tag }} {{ form.ordem }}</p>
+    <p class="filtros__marcar">{{ form.restricao }} {{ form.restricao.label_tag }}</p>
     <div class="acoes filtros__acoes">
       <button type="submit">Filtrar</button>
       {% if form.tem_filtro %}<a href="{% url 'painel_coordenacao' %}">Limpar filtros</a>{% endif %}
@@ -52,7 +53,8 @@
           <tr>
             <td data-rotulo="Protocolo"><a class="lista-os__protocolo" href="{% url 'detalhe_os' os.protocolo %}">{{ os.protocolo }}</a>
               <span class="tabela-os__resumo">{{ os.descricao|truncatechars:70 }}</span></td>
-            <td data-rotulo="Apartamento">{{ os.apartamento }}</td>
+            <td data-rotulo="Apartamento">{{ os.apartamento }}{% if os.apartamento.restricao_financeira %}
+              <span class="selo selo--alerta" title="Unidade com restrição financeira (RF13)">Restrição financeira</span>{% endif %}</td>
             <td data-rotulo="Categoria">{{ os.get_categoria_display }}</td>
             <td data-rotulo="Prioridade"><span class="prioridade prioridade--{{ os.prioridade }}">{{ os.get_prioridade_display }}</span></td>
             <td data-rotulo="Status"><span class="status status--{{ os.status }}">{{ os.get_status_display }}</span></td>

@@ -421,6 +421,25 @@ class ExecucaoIdempotente:
             return funcao(), False
 
 
+class ApartamentoService:
+    """Regras sobre a unidade habitacional (RF13)."""
+
+    @staticmethod
+    def definir_restricao(apartamento, com_restricao, autor):
+        """
+        Marca ou retira a restrição financeira da unidade (RF13). A lista de
+        inadimplentes é mantida pela coordenação; não há integração automática
+        nesta versão. Devolve True se o valor mudou.
+        """
+        if not (getattr(autor, "is_active", False) and autor.perfil == Perfil.COORDENACAO):
+            raise AcaoNaoPermitida("Só a coordenação mantém a restrição financeira das unidades.")
+        if apartamento.restricao_financeira == bool(com_restricao):
+            return False
+        apartamento.restricao_financeira = bool(com_restricao)
+        apartamento.save(update_fields=["restricao_financeira"])  # o save() grava a data
+        return True
+
+
 class MoradiaService:
     """Troca de apartamento do morador, com registro da mudança."""
 

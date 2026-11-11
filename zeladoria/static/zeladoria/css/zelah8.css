@@ -470,3 +470,19 @@ button:disabled, .botao--principal:disabled {
 /* Ação que encerra a OS sem atendimento (RF11): cor de alerta. */
 .botao--perigo { background: var(--erro); }
 .botao--perigo:hover { background: #8c1d17; }
+
+/* ---------- Restrição financeira (RF13), só na coordenação ---------- */
+.selo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.selo--alerta { background: #f9e6e4; color: var(--erro); border: 1px solid #e6b8b4; }
+.aviso-restricao { border-left: 4px solid var(--erro); background: #fdf3f2; }
+.filtros__marcar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.filtros__marcar label { margin: 0; font-weight: 400; }
+.filtros__marcar input { width: 20px; height: 20px; }

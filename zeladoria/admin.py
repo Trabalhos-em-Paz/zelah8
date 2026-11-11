@@ -10,6 +10,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
 from .maquina_estados import MaquinaEstadosOS
@@ -29,9 +30,25 @@ admin.site.index_title = "Cadastros"
 class ApartamentoAdmin(admin.ModelAdmin):
     list_display = ("__str__", "bloco", "numero", "restricao_financeira", "restricao_atualizada_em")
     list_filter = ("bloco", "restricao_financeira")
+    # RF13: a coordenação marca e retira a restrição direto na lista.
+    list_editable = ("restricao_financeira",)
     search_fields = ("bloco", "numero")
     ordering = ("bloco", "numero")
     readonly_fields = ("restricao_atualizada_em",)
+    actions = ("marcar_restricao", "retirar_restricao")
+
+    @admin.action(description="Marcar restrição financeira nas unidades selecionadas")
+    def marcar_restricao(self, request, queryset):
+        # update() não passa pelo save(): a data é gravada aqui (RF13).
+        total = queryset.filter(restricao_financeira=False).update(
+            restricao_financeira=True, restricao_atualizada_em=timezone.now())
+        self.message_user(request, f"Restrição marcada em {total} unidade(s).")
+
+    @admin.action(description="Retirar a restrição financeira das unidades selecionadas")
+    def retirar_restricao(self, request, queryset):
+        total = queryset.filter(restricao_financeira=True).update(
+            restricao_financeira=False, restricao_atualizada_em=timezone.now())
+        self.message_user(request, f"Restrição retirada de {total} unidade(s).")
 
     def get_search_results(self, request, queryset, search_term):
         """Aceita a busca no formato exibido na tela: "D-201", "d201" ou "D 2"."""

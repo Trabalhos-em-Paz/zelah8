@@ -7,6 +7,7 @@ As enumerações (perfil, categoria, prioridade, status e origem) ficam em
 from django.contrib.auth.models import AbstractBaseUser, BaseUserManager
 from django.core.validators import RegexValidator
 from django.db import models
+from django.utils import timezone
 
 from .dominio import Categoria, Origem, Perfil, Prioridade, StatusOS
 
@@ -20,8 +21,13 @@ class Apartamento(models.Model):
         max_length=10,
         validators=[RegexValidator(r"^\d{1,4}$", "Use só números (até 4 dígitos), ex.: 101.")],
     )
+    # RF13: unidade com pendência financeira (inadimplência), mantida à mão
+    # pela coordenação (Lab 03, seção 3, suposição 3). Visível só para ela.
     restricao_financeira = models.BooleanField(default=False)
-    restricao_atualizada_em = models.DateTimeField(auto_now=True)
+    # Quando a restrição foi marcada ou retirada pela última vez. Antes era
+    # auto_now e mudava a cada gravação do apartamento; agora só muda junto
+    # com a restrição (ver save()).
+    restricao_atualizada_em = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         db_table = 'apartamento'
@@ -35,6 +41,23 @@ class Apartamento(models.Model):
         # "0101" e "101" são o mesmo apartamento.
         if self.numero and self.numero.strip().isdigit():
             self.numero = str(int(self.numero.strip()))
+
+    def save(self, *args, **kwargs):
+        """Registra a data sempre que a restrição financeira muda (RF13), pelo Admin ou pelo serviço."""
+        if self._state.adding:
+            mudou = self.restricao_financeira
+        else:
+            anterior = type(self).objects.filter(pk=self.pk).values_list("restricao_financeira", flat=True).first()
+            mudou = anterior is not None and anterior != self.restricao_financeira
+        if mudou:
+            self.restricao_atualizada_em = timezone.now()
+            if kwargs.get("update_fields") is not None:
+                kwargs["update_fields"] = set(kwargs["update_fields"]) | {"restricao_atualizada_em"}
+        super().save(*args, **kwargs)
+
+    def possui_restricao(self):
+        """possuiRestricao() do modelo de domínio (Figura 2 do Lab 03)."""
+        return self.restricao_financeira
 
 class UsuarioManager(BaseUserManager):
     """Criação de usuários com senha em hash (RF17, RNF04)."""

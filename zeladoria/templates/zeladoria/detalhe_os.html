@@ -31,6 +31,15 @@
     </div>
   {% endif %}
 
+  {% if user.eh_coordenacao and os.apartamento.restricao_financeira %}
+    {# RF13: sinalização só para a coordenação (RNF05). #}
+    <div class="painel aviso-restricao" role="note">
+      <h2>Unidade com restrição financeira</h2>
+      <p>O apartamento {{ os.apartamento }} está marcado como inadimplente{% if os.apartamento.restricao_atualizada_em %} desde {{ os.apartamento.restricao_atualizada_em|date:"d/m/Y" }}{% endif %}.
+        Pela regra da zeladoria, o serviço pode ser bloqueado: avalie antes de atribuir.</p>
+    </div>
+  {% endif %}
+
   {% if user.eh_coordenacao and not os.finalizada %}
     {% include "zeladoria/_acoes_coordenacao.html" %}
   {% endif %}
