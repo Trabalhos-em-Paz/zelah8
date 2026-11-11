@@ -1,12 +1,21 @@
 """
 Camada de aplicação (regras de negócio) — classes de projeto da Figura 4
 do Relatório Descritivo (Lab 03).
+
+Regra de arquitetura: views, Admin e comandos NÃO alteram o status de uma OS
+diretamente. Toda mudança passa por ``OrdemServicoService``, que valida a
+transição na ``MaquinaEstadosOS``, confere a permissão do autor na
+``PoliticaAcesso`` e grava o ``HistoricoStatus`` — em um único lugar, seja a
+requisição originada da tela do morador, da coordenação ou do zelador.
 """
 import secrets
 
 from django.db import transaction
+from django.utils import timezone
 
-from .dominio import Origem, Prioridade, StatusOS
+from .dominio import Origem, Perfil, Prioridade, StatusOS
+from .excecoes import AcaoNaoPermitida, DadosInvalidos, TransicaoInvalida
+from .maquina_estados import MaquinaEstadosOS
 from .models import HistoricoStatus, OrdemServico, Usuario
 
 
@@ -37,7 +46,7 @@ class GeradorProtocolo:
 
 class PoliticaAcesso:
     """
-    Política de visibilidade das OS (RF08, RNF05).
+    Política de visibilidade e de alteração das OS (RF08, RNF05).
 
     O filtro é aplicado na consulta ao banco, e não apenas na interface:
     - morador: somente as OS que ele abriu;
@@ -62,6 +71,21 @@ class PoliticaAcesso:
     def pode_ver(cls, usuario, os_):
         return cls.os_visiveis_para(usuario).filter(pk=os_.pk).exists()
 
+    @staticmethod
+    def pode_alterar(usuario, os_):
+        """
+        Quem pode executar ações de atendimento na OS (podeAlterar da Figura 4):
+        a coordenação, em qualquer OS; o zelador, só nas atribuídas a ele.
+        O morador apenas acompanha. Conta desativada não altera nada.
+        """
+        if not getattr(usuario, "is_authenticated", False) or not usuario.is_active:
+            return False
+        if usuario.perfil == Usuario.COORDENACAO:
+            return True
+        if usuario.perfil == Usuario.ZELADOR:
+            return os_.zelador_id == usuario.pk
+        return False
+
 
 class OrdemServicoService:
     """Operações sobre a OS que envolvem mais de uma regra de negócio."""
@@ -73,6 +97,9 @@ class OrdemServicoService:
     # Até lá, toda OS aberta pelo morador nasce com prioridade média.
     PRIORIDADE_PADRAO = Prioridade.MEDIA
 
+    # ------------------------------------------------------------------
+    # Abertura (RF01, RF02)
+    # ------------------------------------------------------------------
     @classmethod
     def abrir_os(cls, dados, solicitante):
         """
@@ -99,6 +126,106 @@ class OrdemServicoService:
                 status_anterior=None,
                 status_novo=cls.STATUS_INICIAL,
             )
+        return os_
+
+    # ------------------------------------------------------------------
+    # Ciclo de status (RF07, T13)
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _travar(os_):
+        """
+        Relê a OS com SELECT ... FOR UPDATE dentro da transação corrente.
+
+        Dois pedidos simultâneos para a mesma OS (por exemplo, dois toques no
+        "check") ficam em fila: o segundo já enxerga o status gravado pelo
+        primeiro e é recusado pela máquina de estados, em vez de duplicar o
+        histórico.
+        """
+        return OrdemServico.objects.select_for_update().get(pk=os_.pk)
+
+    @staticmethod
+    def _nome(status):
+        return StatusOS(status).label if status in StatusOS.values else status
+
+    @classmethod
+    def _transicionar(cls, os_, novo, autor):
+        """
+        Aplica ``os_.status -> novo`` em uma OS já travada e grava o histórico.
+
+        Valida, nesta ordem: (1) a seta existe na Figura 3; (2) o perfil do autor
+        pode executá-la; (3) o autor pode agir nesta OS (zelador só nas suas);
+        (4) pré-condições do destino (zelador definido, motivo da recusa).
+        Qualquer falha levanta erro e nada é gravado.
+        """
+        atual = os_.status
+        if not MaquinaEstadosOS.permitida(atual, novo):
+            if MaquinaEstadosOS.eh_final(atual):
+                raise TransicaoInvalida(
+                    f"A OS {os_.protocolo} está {cls._nome(atual).lower()} e não pode mais mudar de status."
+                )
+            raise TransicaoInvalida(
+                f"Não é possível passar a OS de {cls._nome(atual).lower()} para {cls._nome(novo).lower()}."
+            )
+        if not MaquinaEstadosOS.perfil_autorizado(atual, novo, autor.perfil):
+            raise AcaoNaoPermitida("Seu perfil não pode fazer esta mudança de status.")
+        if not PoliticaAcesso.pode_alterar(autor, os_):
+            raise AcaoNaoPermitida("Esta OS não está atribuída a você.")
+        if novo == StatusOS.EM_ANDAMENTO and os_.zelador_id is None:
+            raise TransicaoInvalida("Atribua a OS a um zelador antes de iniciar o atendimento.")
+        if novo == StatusOS.RECUSADO and not (
+            (os_.motivo_recusa or "").strip() and (os_.orientacao or "").strip()
+        ):
+            raise DadosInvalidos("Para recusar, informe o motivo e a orientação ao morador.")
+
+        campos = ["status"]
+        os_.status = novo
+        if novo == StatusOS.CONCLUIDO:
+            os_.concluida_em = timezone.now()  # CT-E05
+            campos.append("concluida_em")
+        if novo == StatusOS.RECUSADO:
+            campos += ["motivo_recusa", "orientacao"]
+        os_.save(update_fields=campos)
+        HistoricoStatus.objects.create(
+            ordem_servico=os_, alterado_por=autor, status_anterior=atual, status_novo=novo,
+        )
+        return os_
+
+    @classmethod
+    def alterar_status(cls, os_, novo, autor):
+        """
+        Muda o status da OS respeitando a Figura 3 (alterarStatus da Figura 4).
+
+        Para recusar use ``recusar`` (exige motivo e orientação, RF11); para
+        atribuir use ``atribuir`` (exige o zelador, RF04).
+        Devolve a OS atualizada; a instância recebida também é recarregada.
+        """
+        with transaction.atomic():
+            travada = cls._travar(os_)
+            cls._transicionar(travada, novo, autor)
+        os_.refresh_from_db()
+        return os_
+
+    @classmethod
+    def concluir(cls, os_, autor):
+        """O "check" de conclusão do zelador (RF09): EM_ANDAMENTO -> CONCLUIDO."""
+        return cls.alterar_status(os_, StatusOS.CONCLUIDO, autor)
+
+    @classmethod
+    def recusar(cls, os_, motivo, orientacao, autor):
+        """
+        Recusa/encerra a OS de serviço não atendido pela zeladoria (RF11), com
+        a orientação ao morador e a possível indicação de técnico externo.
+        """
+        motivo = (motivo or "").strip()
+        orientacao = (orientacao or "").strip()
+        if not motivo or not orientacao:
+            raise DadosInvalidos("Para recusar, informe o motivo e a orientação ao morador.")
+        with transaction.atomic():
+            travada = cls._travar(os_)
+            travada.motivo_recusa = motivo
+            travada.orientacao = orientacao
+            cls._transicionar(travada, StatusOS.RECUSADO, autor)
+        os_.refresh_from_db()
         return os_
 
 

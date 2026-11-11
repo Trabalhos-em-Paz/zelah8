@@ -248,6 +248,20 @@ class OrdemServico(models.Model):
     def __str__(self):
         return f"OS {self.protocolo} - {self.get_status_display()}"
 
+    # --- Ciclo de vida (RF07) -------------------------------------------
+    # Pelo modelo de domínio, a OS conhece o próprio status e as transições
+    # permitidas (transicaoValida da Figura 2). A regra fica na
+    # MaquinaEstadosOS; a mudança em si é feita pelo OrdemServicoService.
+    def transicao_valida(self, novo_status):
+        from .maquina_estados import MaquinaEstadosOS
+        return MaquinaEstadosOS.permitida(self.status, novo_status)
+
+    @property
+    def finalizada(self):
+        """True para CONCLUIDO e RECUSADO, que não aceitam mais mudanças."""
+        from .maquina_estados import MaquinaEstadosOS
+        return MaquinaEstadosOS.eh_final(self.status)
+
 class HistoricoStatus(models.Model):
     """
     Registro de cada transição de status (RF07): autor, origem, destino e data.
