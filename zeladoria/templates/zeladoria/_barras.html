@@ -1,0 +1,20 @@
+{% comment %}
+  Distribuição em barras horizontais (RF18): uma linha por item, com o
+  rótulo, a barra (largura relativa ao maior valor) e o número escrito ao
+  lado, então a barra nunca é a única forma de ler o valor. Série única,
+  num só tom; o title da linha mostra o valor e o percentual ao passar o mouse.
+  Parâmetros: linhas (codigo, nome, total, percentual, largura) e,
+  opcionalmente, status=True para usar o ponto colorido de status.
+{% endcomment %}
+<table class="barras">
+  <thead><tr><th scope="col">{{ titulo_item|default:"Item" }}</th><th scope="col"><span class="visualmente-oculto">Proporção</span></th><th scope="col">OS</th></tr></thead>
+  <tbody>
+    {% for linha in linhas %}
+      <tr title="{{ linha.nome }}: {{ linha.total }} OS ({{ linha.percentual }}%)">
+        <th scope="row">{% if status %}<span class="status status--{{ linha.codigo }}">{{ linha.nome }}</span>{% else %}{{ linha.nome }}{% endif %}</th>
+        <td class="barras__trilho"><span class="barras__barra" style="width: {{ linha.largura }}%"></span></td>
+        <td class="barras__valor">{{ linha.total }} <span class="secundario">({{ linha.percentual }}%)</span></td>
+      </tr>
+    {% endfor %}
+  </tbody>
+</table>

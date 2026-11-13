@@ -1,0 +1,57 @@
+{% comment %}
+  Ações da coordenação sobre uma OS aberta (T12 — RF04, RF05).
+  Só é incluído para o perfil de coordenação e OS que não estão finalizadas;
+  as views conferem tudo de novo no servidor (RNF05).
+{% endcomment %}
+<section class="painel acoes-os" aria-labelledby="titulo-atendimento">
+  <h2 id="titulo-atendimento">Atendimento</h2>
+
+  {% if os.status == "RECEBIDO" %}
+    {# Primeira análise: confirmar a categoria e, se já souber, o zelador. #}
+    <form method="post" action="{% url 'categorizar_os' os.protocolo %}" class="form-acao">
+      {% csrf_token %}
+      <p class="secundario">Confirme ou corrija a categoria informada pelo morador. Se já souber quem vai atender, escolha o zelador.</p>
+      <p>{{ form_categorizacao.categoria.label_tag }} {{ form_categorizacao.categoria }}</p>
+      <p>{{ form_categorizacao.prioridade.label_tag }} {{ form_categorizacao.prioridade }}
+        <span class="helptext">Sugerida pela regra da zeladoria: hidráulica e elétrica urgentes são imediatas; instalações simples, baixas (RF06).</span></p>
+      <p>{{ form_categorizacao.zelador.label_tag }} {{ form_categorizacao.zelador }}</p>
+      <button type="submit">Categorizar</button>
+    </form>
+  {% else %}
+    {# Atribuir (AGUARDANDO_ANALISE) ou trocar o responsável (em atendimento). #}
+    <form method="post" action="{% url 'atribuir_os' os.protocolo %}" class="form-acao">
+      {% csrf_token %}
+      <p>{{ form_atribuicao.zelador.label_tag }} {{ form_atribuicao.zelador }}</p>
+      <button type="submit">{% if os.zelador %}Reatribuir{% else %}Atribuir e iniciar atendimento{% endif %}</button>
+    </form>
+
+    <form method="post" action="{% url 'priorizar_os' os.protocolo %}" class="form-acao form-acao--linha">
+      {% csrf_token %}
+      <p>{{ form_prioridade.prioridade.label_tag }} {{ form_prioridade.prioridade }}</p>
+      <button type="submit" class="botao--secundario">Salvar prioridade</button>
+    </form>
+
+    <details class="mais-acoes">
+      <summary>Corrigir a categoria</summary>
+      <form method="post" action="{% url 'categorizar_os' os.protocolo %}" class="form-acao">
+        {% csrf_token %}
+        <p>{{ form_categorizacao.categoria.label_tag }} {{ form_categorizacao.categoria }}</p>
+        <button type="submit" class="botao--secundario">Salvar categoria</button>
+      </form>
+    </details>
+  {% endif %}
+
+  {% if os.status == "RECEBIDO" or os.status == "AGUARDANDO_ANALISE" %}
+    {# RF11: só antes do atendimento começar (Figura 3: RECEBIDO/AGUARDANDO_ANALISE -> RECUSADO). #}
+    <details class="mais-acoes">
+      <summary>Recusar: serviço não atendido pela zeladoria</summary>
+      <form method="post" action="{% url 'recusar_os' os.protocolo %}" class="form-acao">
+        {% csrf_token %}
+        <p>{{ form_recusa.motivo.label_tag }} {{ form_recusa.motivo }}</p>
+        <p>{{ form_recusa.orientacao.label_tag }} {{ form_recusa.orientacao }}
+          <span class="helptext">{{ form_recusa.orientacao.help_text }}</span></p>
+        <button type="submit" class="botao--perigo">Recusar a OS</button>
+      </form>
+    </details>
+  {% endif %}
+</section>

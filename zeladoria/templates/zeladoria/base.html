@@ -6,8 +6,9 @@
   <meta name="theme-color" content="#1c2733">
   <title>{% block titulo %}ZelaH8{% endblock %} | ZelaH8</title>
   <link rel="stylesheet" href="{% static 'zeladoria/css/zelah8.css' %}">
+  {% if user.eh_zelador %}<link rel="manifest" href="{% url 'manifesto' %}">{% endif %}
 </head>
-<body>
+<body{% if user.is_authenticated %} data-usuario="{{ user.pk }}"{% endif %}>
   <header class="topo">
     <div class="topo__barra">
       <a class="marca" href="{% url 'inicio' %}">ZelaH8</a>
@@ -15,15 +16,21 @@
         {% with atual=request.resolver_match.url_name %}
         <nav aria-label="Principal">
           <ul class="nav">
-            {% if not user.eh_morador %}<li><a href="{% url 'inicio' %}" {% if atual == 'inicio' %}aria-current="page"{% endif %}>Início</a></li>{% endif %}
+            {% if user.eh_zelador %}<li><a href="{% url 'painel_zelador' %}" {% if atual == 'painel_zelador' %}aria-current="page"{% endif %}>Minhas OS</a></li>{% endif %}
             {% if user.eh_morador %}
               <li><a href="{% url 'abrir_os' %}" {% if atual == 'abrir_os' %}aria-current="page"{% endif %}>Abrir OS</a></li>
               <li><a href="{% url 'minhas_os' %}" {% if atual == 'minhas_os' %}aria-current="page"{% endif %}>Minhas OS</a></li>
               <li><a href="{% url 'meu_apartamento' %}" {% if atual == 'meu_apartamento' %}aria-current="page"{% endif %}>Meu apartamento</a></li>
             {% endif %}
             {% if user.eh_coordenacao %}
+              <li><a href="{% url 'painel_coordenacao' %}" {% if atual == 'painel_coordenacao' %}aria-current="page"{% endif %}>Painel</a></li>
+              <li><a href="{% url 'nova_os_terceiro' %}" {% if atual == 'nova_os_terceiro' %}aria-current="page"{% endif %}>Nova OS</a></li>
+              <li><a href="{% url 'materiais' %}" {% if atual == 'materiais' %}aria-current="page"{% endif %}>Materiais{% if alertas_material_abertos %} <span class="contador" aria-label="{{ alertas_material_abertos }} avisos de falta">{{ alertas_material_abertos }}</span>{% endif %}</a></li>
+              <li><a href="{% url 'apartamentos' %}" {% if atual == 'apartamentos' or atual == 'historico_apartamento' %}aria-current="page"{% endif %}>Apartamentos</a></li>
+              <li><a href="{% url 'relatorios' %}" {% if atual == 'relatorios' %}aria-current="page"{% endif %}>Relatórios</a></li>
               <li><a href="{% url 'admin:index' %}">Cadastros</a></li>
             {% endif %}
+            <li><a href="{% url 'ajuda' %}" {% if atual == 'ajuda' or atual == 'ajuda_morador' or atual == 'ajuda_equipe' %}aria-current="page"{% endif %}>Ajuda</a></li>
           </ul>
         </nav>
         {% endwith %}
@@ -39,6 +46,10 @@
   </header>
 
   <main class="conteudo">
+    {% if user.eh_zelador %}
+      {# Preenchido pela fila offline (T17) quando há envios salvos no celular. #}
+      <p id="fila-aviso" class="aviso-fila" role="status" hidden></p>
+    {% endif %}
     {% if messages %}
       <ul class="mensagens">
         {% for message in messages %}
@@ -48,5 +59,16 @@
     {% endif %}
     {% block conteudo %}{% endblock %}
   </main>
+  {% if user.eh_zelador %}
+    {# Tela do zelador sem rede (T17 — RNF03): fila de envios e service worker. #}
+    <script src="{% static 'zeladoria/js/fila-offline.js' %}"></script>
+    <script>
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("{% url 'service_worker' %}", { scope: "{% url 'painel_zelador' %}" })
+          .catch(function () { /* sem service worker a tela segue funcionando online */ });
+      }
+    </script>
+  {% endif %}
+  {% block scripts %}{% endblock %}
 </body>
 </html>

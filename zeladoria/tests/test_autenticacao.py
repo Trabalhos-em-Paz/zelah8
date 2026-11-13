@@ -17,10 +17,10 @@ class LoginTests(CenarioTestCase):
         self.assertRedirects(resp, reverse("minhas_os"))
         self.assertEqual(int(self.client.session["_auth_user_id"]), self.ana.pk)
 
-    def test_login_valido_coordenacao_vai_para_inicio(self):
-        """CT-A02 (RF17): coordenação entra e cai na página inicial com acesso aos cadastros."""
+    def test_login_valido_coordenacao_vai_para_o_painel(self):
+        """CT-A02 (RF17, RF03): coordenação entra e cai no painel, com acesso aos cadastros."""
         resp = self.client.post(reverse("login"), {"username": "ivonete@ga.ita.br", "password": SENHA}, follow=True)
-        self.assertRedirects(resp, reverse("inicio"))
+        self.assertRedirects(resp, reverse("painel_coordenacao"))
         self.assertContains(resp, reverse("admin:index"))
 
     def test_email_nao_diferencia_maiusculas(self):
@@ -268,11 +268,15 @@ class AdminAcessoTests(CenarioTestCase):
         self.assertEqual(Usuario.objects.get(email="zenovo@ga.ita.br").celular, "+5512988887777")
 
     def test_admin_cria_os_com_protocolo_e_historico(self):
-        """CT-A17 (RF02, RF07): OS criada pela coordenação recebe protocolo e histórico; mudar status registra autor."""
+        """CT-A17 (RF02, RF07, DEF-05): OS criada no Admin recebe protocolo e histórico; no Admin o status é só leitura.
+
+        Passos: criar a OS pelo Admin enviando status=EM_ANDAMENTO e um zelador; depois editar a OS enviando status=CONCLUIDO.
+        Esperado: a OS nasce RECEBIDO, sem zelador, com 1 registro de histórico de autoria da coordenação; a edição salva os demais campos, mas não muda o status nem grava histórico (o ciclo de status passa pela máquina de estados, RF07).
+        """
         self.entrar(self.ivonete)
         campos = {
-            "apartamento": self.ap_a101.pk, "solicitante": self.ana.pk, "origem": "PRESENCIAL",
-            "categoria": "ELETRICA", "prioridade": "ALTA", "status": "RECEBIDO",
+            "apartamento": self.ap_a101.pk, "solicitante": self.ana.pk, "origem": "MORADOR",
+            "categoria": "ELETRICA", "prioridade": "ALTA", "status": "EM_ANDAMENTO", "zelador": self.ze.pk,
             "descricao": "Disjuntor desarmando", "disponibilidade": "Manhã",
             "historicos-TOTAL_FORMS": 0, "historicos-INITIAL_FORMS": 0,
         }
@@ -280,12 +284,20 @@ class AdminAcessoTests(CenarioTestCase):
         from zeladoria.models import OrdemServico
         os_ = OrdemServico.objects.get()
         self.assertTrue(os_.protocolo.startswith("H8-"))
-        self.assertEqual(os_.historicos.count(), 1)
+        self.assertEqual((os_.status, os_.zelador), ("RECEBIDO", None))
+        primeiro = os_.historicos.get()
+        self.assertEqual((primeiro.status_anterior, primeiro.status_novo, primeiro.alterado_por),
+                         (None, "RECEBIDO", self.ivonete))
 
-        campos.update(status="AGUARDANDO_ANALISE", **{"historicos-TOTAL_FORMS": 1, "historicos-INITIAL_FORMS": 1,
-                                                      "historicos-0-id": os_.historicos.get().pk,
-                                                      "historicos-0-ordem_servico": os_.pk})
-        self.client.post(reverse("admin:zeladoria_ordemservico_change", args=[os_.pk]), campos)
-        ultimo = os_.historicos.order_by("-id").first()
-        self.assertEqual((ultimo.status_anterior, ultimo.status_novo), ("RECEBIDO", "AGUARDANDO_ANALISE"))
-        self.assertEqual(ultimo.alterado_por, self.ivonete)
+        campos.update(status="CONCLUIDO", disponibilidade="Tarde", **{
+            "historicos-TOTAL_FORMS": 1, "historicos-INITIAL_FORMS": 1,
+            "historicos-0-id": primeiro.pk, "historicos-0-ordem_servico": os_.pk,
+        })
+        resp = self.client.post(reverse("admin:zeladoria_ordemservico_change", args=[os_.pk]), campos)
+        self.assertEqual(resp.status_code, 302)
+        os_.refresh_from_db()
+        self.assertEqual((os_.status, os_.disponibilidade, os_.concluida_em), ("RECEBIDO", "Tarde", None))
+        self.assertEqual(os_.historicos.count(), 1)
+        # A tela de edição leva à tela da OS, onde ficam as ações do ciclo de status.
+        resp = self.client.get(reverse("admin:zeladoria_ordemservico_change", args=[os_.pk]))
+        self.assertContains(resp, reverse("detalhe_os", args=[os_.protocolo]))

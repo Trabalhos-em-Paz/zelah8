@@ -11,9 +11,14 @@ from pathlib import Path
 from unittest import mock
 
 from django.core.management import CommandError, call_command
-from django.test import TestCase
+from django.db import DatabaseError
+from django.test import LiveServerTestCase, TestCase, override_settings
+from django.urls import reverse
 
-from zeladoria.models import Usuario
+from zeladoria.dominio import StatusOS
+from zeladoria.models import Apartamento, Material, OrdemServico, Usuario
+
+from .base import HASH_RAPIDO, SENHA
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -89,3 +94,115 @@ class ConfiguracaoProducaoTests(TestCase):
         r = self.configuracao()
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout.strip(), "True ['localhost', '127.0.0.1', '[::1]'] [] False db")
+
+
+class SaudeTests(TestCase):
+    def test_saude_responde_com_o_banco(self):
+        """CT-D10 (RNF06): /saude/ responde 200 com o banco de pé e 503 quando o banco cai, sem exigir login.
+
+        Passos: pedir /saude/ sem login; repetir simulando falha do banco (mock do cursor).
+        Esperado: {"status": "ok", "banco": "ok"} com 200; {"status": "erro"} com 503.
+        """
+        resp = self.client.get(reverse("saude"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "ok", "banco": "ok"})
+        with mock.patch("zeladoria.views.connection.cursor", side_effect=DatabaseError("sem banco")):
+            resp = self.client.get(reverse("saude"))
+        self.assertEqual(resp.status_code, 503)
+        self.assertEqual(resp.json()["status"], "erro")
+
+
+@HASH_RAPIDO
+class VerificarImplantacaoTests(LiveServerTestCase):
+    """O comando roda contra um servidor HTTP de verdade (o servidor de teste do Django)."""
+
+    serialized_rollback = True  # devolve os apartamentos da migração 0004
+    # 127.0.0.1 em vez de "localhost": no Windows, localhost tenta IPv6 antes
+    # e cada requisição demora segundos a mais.
+    host = "127.0.0.1"
+
+    def rodar(self, *args):
+        saida = StringIO()
+        call_command("verificar_implantacao", self.live_server_url, "--tempo-limite", "15", *args, stdout=saida)
+        return saida.getvalue()
+
+    def test_verificacao_pos_deploy(self):
+        """CT-D02 (RNF06, RF01, RF02): a verificação pós-deploy confere saúde, login e abertura de OS no ambiente publicado.
+
+        Passos: rodar verificar_implantacao contra o servidor de teste com uma conta de morador e --abrir-os; repetir com senha errada e com um endereço sem o sistema.
+        Esperado: as quatro etapas "ok" e uma OS de verificação criada com protocolo; com senha errada ou endereço errado, o comando falha (CommandError).
+        """
+        ap = Apartamento.objects.get(bloco="A", numero="101")
+        Usuario.objects.create_user("verificacao@ga.ita.br", SENHA, nome="Verificação", apartamento=ap)
+        saida = self.rodar("--email", "verificacao@ga.ita.br", "--senha", SENHA, "--abrir-os")
+        self.assertEqual(saida.count("ok  "), 4, saida)
+        os_ = OrdemServico.objects.get()
+        self.assertIn(os_.protocolo, saida)
+        self.assertTrue(os_.descricao.startswith("[Verificação automática do deploy]"))
+
+        with self.assertRaises(CommandError):
+            self.rodar("--email", "verificacao@ga.ita.br", "--senha", "errada")
+        with self.assertRaises(CommandError):
+            call_command("verificar_implantacao", self.live_server_url + "/nao-existe", "--tempo-limite", "5",
+                         stdout=StringIO())
+
+
+@HASH_RAPIDO
+class CargaDemonstracaoTests(TestCase):
+    def test_carga_de_demonstracao(self):
+        """CT-D11 (T15, T20): a carga de demonstração cria os três perfis e OS em todos os status, sem duplicar ao rodar de novo.
+
+        Passos: rodar carregar_demonstracao duas vezes; tentar rodar com DEBUG desligado sem --forcar e com --forcar sem senha.
+        Esperado: 6 contas, 6 materiais e 6 OS (uma em cada status do ciclo) após as duas execuções; as tentativas em produção falham.
+        """
+        # O executor de testes do Django roda com DEBUG=False; aqui simulamos o
+        # ambiente de desenvolvimento, onde a carga é permitida.
+        with override_settings(DEBUG=True):
+            call_command("carregar_demonstracao", stdout=StringIO())
+            call_command("carregar_demonstracao", stdout=StringIO())
+        self.assertEqual(Usuario.objects.filter(email__endswith="@zelah8.demo").count(), 6)
+        self.assertEqual(Material.objects.count(), 6)
+        self.assertEqual(set(OrdemServico.objects.values_list("status", flat=True)), set(StatusOS.values))
+        self.assertEqual(OrdemServico.objects.count(), 6)
+        self.assertTrue(Usuario.objects.get(email="ana@zelah8.demo").check_password("Demo!2026zelah8"))
+        with override_settings(DEBUG=False):
+            with self.assertRaises(CommandError):
+                call_command("carregar_demonstracao", stdout=StringIO())
+            with self.assertRaises(CommandError):
+                call_command("carregar_demonstracao", "--forcar", stdout=StringIO())
+
+
+class SenhaDeProducaoTests(TestCase):
+    """Sem o HASH_RAPIDO: usa os PASSWORD_HASHERS reais do settings."""
+
+    def test_senha_gravada_com_pbkdf2(self):
+        """CT-A23 (RNF04): a senha é gravada com o algoritmo real de produção (PBKDF2), sem o hash rápido dos testes.
+
+        Passos: criar um usuário com a configuração padrão de hash do projeto e ler o valor gravado na coluna senha_hash.
+        Esperado: formato pbkdf2_sha256$iterações$sal$hash com pelo menos 600 000 iterações, e a senha confere.
+        """
+        usuario = Usuario.objects.create_user("pbkdf2@ga.ita.br", SENHA, nome="PBKDF2")
+        algoritmo, iteracoes, sal, resumo = usuario.password.split("$", 3)
+        self.assertEqual(algoritmo, "pbkdf2_sha256")
+        self.assertGreaterEqual(int(iteracoes), 600_000)
+        self.assertTrue(sal and resumo)
+        self.assertTrue(usuario.check_password(SENHA))
+        self.assertFalse(usuario.check_password(SENHA + "x"))
+
+
+class ArquivosDeImplantacaoTests(TestCase):
+    def test_configuracao_da_implantacao(self):
+        """CT-D12 (RNF06, DEF-03): os arquivos de implantação mantêm as proteções já corrigidas e a integração contínua.
+
+        Passos: ler docker-compose.yml, render.yaml, Dockerfile e .github/workflows/testes.yml.
+        Esperado: o web espera o banco saudável (DEF-03), o Render checa /saude/, a imagem de produção não instala as dependências de teste e o workflow roda a suíte com PostgreSQL e cobertura mínima.
+        """
+        compose = (RAIZ / "docker-compose.yml").read_text(encoding="utf-8")
+        self.assertIn("pg_isready", compose)
+        self.assertIn("condition: service_healthy", compose)
+        self.assertIn("healthCheckPath: /saude/", (RAIZ / "render.yaml").read_text(encoding="utf-8"))
+        self.assertIn("ARG INSTALAR_DEV=0", (RAIZ / "Dockerfile").read_text(encoding="utf-8"))
+        workflow = (RAIZ / ".github" / "workflows" / "testes.yml").read_text(encoding="utf-8")
+        for trecho in ("pull_request", "postgres:15", "coverage run manage.py test zeladoria", "docker compose up"):
+            self.assertIn(trecho, workflow)
+        self.assertIn("fail_under = 85", (RAIZ / ".coveragerc").read_text(encoding="utf-8"))

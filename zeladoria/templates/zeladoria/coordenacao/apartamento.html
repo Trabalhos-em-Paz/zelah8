@@ -1,0 +1,62 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Histórico de OS de uma unidade (RF14): resumo por categoria com a
+  reincidência e todas as OS, inclusive de moradores antigos e de
+  terceiros. Também marca ou retira a restrição financeira (RF13).
+{% endcomment %}
+{% block titulo %}Apartamento {{ ap }}{% endblock %}
+{% block conteudo %}
+<div class="pilha medio">
+  <p class="acoes"><a class="link-voltar" href="{% url 'apartamentos' %}">Voltar para Apartamentos</a>
+    <a class="link-voltar" href="{% url 'painel_coordenacao' %}?apartamento={{ ap }}">Ver no painel</a></p>
+
+  <section class="canhoto" aria-label="Apartamento">
+    <p class="canhoto__rotulo">Apartamento</p>
+    <p class="canhoto__protocolo">{{ ap }}</p>
+    {% if ap.restricao_financeira %}<span class="selo selo--alerta">Restrição financeira</span>{% endif %}
+    <p class="secundario canhoto__rodape">Moradores: {% for m in moradores %}{{ m.nome }}{% if not forloop.last %}, {% endif %}{% empty %}nenhum morador cadastrado{% endfor %}</p>
+  </section>
+
+  <form method="post" action="{% url 'definir_restricao' ap.bloco ap.numero %}" class="painel form-acao">
+    {% csrf_token %}
+    <h2>Restrição financeira</h2>
+    <p class="filtros__marcar">{{ form_restricao.restricao_financeira }} {{ form_restricao.restricao_financeira.label_tag }}</p>
+    <p class="helptext">{{ form_restricao.restricao_financeira.help_text }}{% if ap.restricao_atualizada_em %} Última alteração em {{ ap.restricao_atualizada_em|date:"d/m/Y H:i" }}.{% endif %}</p>
+    <button type="submit" class="botao--secundario">Salvar</button>
+  </form>
+
+  <section class="painel">
+    <h2>OS por categoria</h2>
+    {% if resumo %}
+      <table class="tabela-simples">
+        <thead><tr><th scope="col">Categoria</th><th scope="col">Últimos {{ janela }} dias</th><th scope="col">Total</th></tr></thead>
+        <tbody>
+          {% for linha in resumo %}
+            <tr{% if linha.reincidente %} class="linha--reincidente"{% endif %}>
+              <td>{{ linha.nome }}{% if linha.reincidente %} <span class="selo selo--alerta">Reincidente</span>{% endif %}</td>
+              <td>{{ linha.recentes }}</td><td>{{ linha.total }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      <p class="helptext">Reincidente: {{ limiar }} ou mais OS da mesma categoria nos últimos {{ janela }} dias.</p>
+    {% else %}
+      <p class="secundario">Nenhuma OS registrada para esta unidade.</p>
+    {% endif %}
+  </section>
+
+  {% if ordens %}
+    <section class="painel">
+      <h2>Todas as OS ({{ ordens|length }})</h2>
+      <ul class="lista-os">
+        {% for os in ordens %}
+          <li><a href="{% url 'detalhe_os' os.protocolo %}">
+            <span class="lista-os__protocolo">{{ os.protocolo }}</span>
+            <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+            <span class="lista-os__resumo">{{ os.get_categoria_display }}, {{ os.aberta_em|date:"d/m/Y" }} · {% if os.solicitante %}{{ os.solicitante.nome }}{% else %}{{ os.nome_terceiro|default:"terceiro" }}{% endif %}: {{ os.descricao }}</span>
+          </a></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+</div>
+{% endblock %}

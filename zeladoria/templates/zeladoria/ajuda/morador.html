@@ -1,0 +1,52 @@
+{% extends "zeladoria/base.html" %}
+{% comment %}
+  Orientação para o morador (T24 — RNF02). Pública. A tabela de status vem
+  de dominio.DESCRICAO_STATUS, a mesma usada no detalhe da OS.
+{% endcomment %}
+{% block titulo %}Ajuda para moradores{% endblock %}
+{% block conteudo %}
+<div class="estreito pilha ajuda">
+  <p><a class="link-voltar" href="{% url 'ajuda' %}">Voltar para a Ajuda</a></p>
+  <h1>Ajuda para moradores</h1>
+
+  <section class="painel">
+    <h2>1. Crie a sua conta</h2>
+    <p>Em <a href="{% url 'cadastro' %}">Criar conta</a>, informe nome, e-mail institucional (@ga.ita.br), celular com WhatsApp, bloco e número do apartamento e uma senha. O celular só é visto pela coordenação, para falar com você sobre as suas OS.</p>
+  </section>
+
+  <section class="painel">
+    <h2>2. Abra uma OS</h2>
+    <ol>
+      <li>Toque em <strong>Abrir OS</strong>.</li>
+      <li>Escolha o tipo de problema: estrutural, instalação, hidráulica, elétrica ou outros.</li>
+      <li>Descreva o que está acontecendo, com o lugar exato (ex.: "a tomada ao lado da cama parou ontem à noite").</li>
+      <li>Diga quando o zelador pode entrar no apartamento.</li>
+    </ol>
+    <p>Ao enviar, você recebe um <strong>protocolo</strong> (ex.: H8-XURCH9). Emergências como cano estourado, esgoto voltando ou chuveiro queimado entram com prioridade imediata.</p>
+  </section>
+
+  <section class="painel" id="status">
+    <h2>3. Acompanhe pelo status</h2>
+    <p>Em <strong>Minhas OS</strong> ficam todas as suas solicitações. Cada uma passa por estes status:</p>
+    <dl class="dados dados--status">
+      {% for s in status %}<dt><span class="status status--{{ s.codigo }}">{{ s.nome }}</span></dt><dd>{{ s.descricao }}</dd>{% endfor %}
+    </dl>
+    <p>Na tela da OS você também pode deixar uma <strong>observação</strong> para o zelador e a coordenação (ex.: "estarei em casa depois das 19h").</p>
+  </section>
+
+  <section class="painel">
+    <h2>O que a zeladoria não atende</h2>
+    <p>Ar-condicionado, geladeira e outros equipamentos que não são da zeladoria. Se você abrir uma OS desse tipo, ela é recusada com uma orientação, como a indicação de um técnico externo.</p>
+  </section>
+
+  <section class="painel">
+    <h2>Mudou de apartamento?</h2>
+    <p>Atualize em <strong>Meu apartamento</strong> (pede a sua senha). As OS antigas continuam em Minhas OS, ligadas ao apartamento em que foram abertas.</p>
+  </section>
+
+  <section class="painel">
+    <h2>Privacidade</h2>
+    <p>Só você vê as suas OS. Zeladores veem só as OS atribuídas a eles, sem o seu celular; a coordenação vê todas.</p>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "zeladoria/base.html" %}
+{% load zelah8 %}
+{% comment %}
+  Uma OS na tela do zelador (T16 — RF08). Pensada para uma mão e tela de
+  celular: primeiro o que o zelador precisa para a visita (apartamento,
+  quando pode entrar, o problema), depois a ação principal. Não mostra
+  contato do morador nem dados da coordenação (RNF05, CT-A38).
+{% endcomment %}
+{% block titulo %}Apto {{ os.apartamento }} · {{ os.protocolo }}{% endblock %}
+{% block conteudo %}
+<div class="pilha estreito tela-zelador">
+  <p><a class="link-voltar" href="{% url 'painel_zelador' %}">Voltar para Minhas OS</a></p>
+
+  <section class="canhoto" aria-label="Ordem de serviço">
+    <p class="canhoto__rotulo">Apartamento</p>
+    <p class="canhoto__protocolo">{{ os.apartamento }}</p>
+    <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+    <span class="prioridade prioridade--{{ os.prioridade }}">Prioridade {{ os.get_prioridade_display|lower }}</span>
+    <p class="secundario canhoto__rodape">OS {{ os.protocolo }} · {{ os.get_categoria_display }}</p>
+  </section>
+
+  <div class="painel">
+    <h2>O que fazer</h2>
+    <p style="white-space:pre-line">{{ os.descricao }}</p>
+    <dl class="dados">
+      <dt>Pode entrar</dt><dd><strong>{{ os.disponibilidade }}</strong></dd>
+      <dt>Aberta em</dt><dd>{{ os.aberta_em|date:"d/m/Y H:i" }}</dd>
+      {% if os.concluida_em %}<dt>Concluída em</dt><dd>{{ os.concluida_em|date:"d/m/Y H:i" }}</dd>{% endif %}
+    </dl>
+  </div>
+
+  {% if os.status == "EM_ANDAMENTO" %}
+    {# Ação principal (RF09): o "check" de conclusão. data-offline põe o envio na fila local (T17). #}
+    <form method="post" action="{% url 'concluir_os' os.protocolo %}" class="acao-principal"
+          data-offline data-unico
+          data-confirmar="Confirmar a conclusão da OS do apartamento {{ os.apartamento }}?"
+          data-texto-pendente="Check salvo no celular: será enviado quando a rede voltar">
+      {% csrf_token %}
+      <input type="hidden" name="chave" value="{{ chave_envio }}">
+      <input type="hidden" name="proximo" value="{% url 'painel_zelador' %}">
+      <button type="submit" class="botao--principal">Concluir (dar o check)</button>
+    </form>
+  {% elif os.status == "AGUARDANDO_MATERIAL" %}
+    {# Ação principal enquanto falta material (RF16): retomar quando ele chegar. #}
+    <form method="post" action="{% url 'retomar_os' os.protocolo %}" class="acao-principal"
+          data-offline data-unico
+          data-confirmar="O material chegou? A OS volta para em andamento."
+          data-texto-pendente="Retomada salva no celular: será enviada quando a rede voltar">
+      {% csrf_token %}
+      <input type="hidden" name="chave" value="{% nova_chave %}">
+      <input type="hidden" name="proximo" value="{{ request.path }}">
+      <button type="submit" class="botao--principal">Material chegou: retomar o serviço</button>
+    </form>
+  {% endif %}
+
+
+  {% include "zeladoria/_materiais_os.html" %}
+
+  {% include "zeladoria/_observacoes.html" %}
+
+  <div class="painel">
+    <h2>Andamento</h2>
+    <ol class="linha-tempo">
+      {% for h in historico %}
+        <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}</span></li>
+      {% endfor %}
+    </ol>
+  </div>
+</div>
+{% endblock %}

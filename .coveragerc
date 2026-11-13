@@ -1,0 +1,19 @@
+# Cobertura de linhas do pacote zeladoria, sem testes e migrações
+# (critério do Plano de Testes, Lab 05, seção 7.2: mínimo de 85 %).
+[run]
+source = zeladoria
+omit =
+    zeladoria/tests/*
+    zeladoria/migrations/*
+
+[report]
+fail_under = 85
+show_missing = True
+skip_empty = True
+precision = 1
+
+[html]
+directory = htmlcov
+
+[json]
+output = coverage.json

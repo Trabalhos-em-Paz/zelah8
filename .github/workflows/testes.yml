@@ -1,0 +1,101 @@
+# Integração contínua do ZelaH8 (T08 — RNF06; Plano de Testes, Lab 05).
+#
+# - job "suite"  (CT-D03): roda toda a suíte a cada pull request e a cada
+#   push na main, com PostgreSQL 15 de verdade e o navegador Chromium para
+#   os testes de sistema; falha se a cobertura ficar abaixo de 85 %.
+# - job "docker" (CT-D01, CT-D02): sobe o docker compose numa máquina limpa,
+#   espera o /saude/ responder e roda o verificar_implantacao com login e
+#   abertura de OS contra o contêiner.
+#
+# Pull request com teste falhando não deve ser integrado (Lab 05, seção 7.2):
+# marque este workflow como obrigatório nas regras da branch main no GitHub.
+name: Testes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: zelah8_db
+          POSTGRES_USER: zelah8_user
+          POSTGRES_PASSWORD: senha_secreta
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U zelah8_user -d zelah8_db"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_HOST: localhost
+      DB_PORT: "5432"
+      DB_NAME: zelah8_db
+      DB_USER: zelah8_user
+      DB_PASSWORD: senha_secreta
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - name: Dependências
+        run: |
+          pip install -r requirements.txt -r requirements-dev.txt -r requirements-navegador.txt
+          python -m playwright install --with-deps chromium
+
+      - name: Migrações em dia com os models
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Suíte completa com cobertura
+        run: |
+          coverage run manage.py test zeladoria -v 2 2>&1 | tee resultados.txt
+          coverage report
+          coverage html
+
+      - name: Guarda resultados e cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resultados-testes
+          path: |
+            resultados.txt
+            htmlcov/
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sobe o ambiente numa máquina limpa (CT-D01)
+        run: docker compose up -d --build
+
+      - name: Espera a aplicação e o banco responderem
+        run: |
+          for tentativa in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/saude/; then exit 0; fi
+            sleep 3
+          done
+          docker compose logs
+          exit 1
+
+      - name: Migra e verifica login e abertura de OS (CT-D02)
+        run: |
+          docker compose exec -T web python manage.py migrate --noinput
+          docker compose exec -T web python manage.py carregar_demonstracao --senha "Demo!2026zelah8"
+          docker compose exec -T web python manage.py verificar_implantacao http://localhost:8000 \
+            --email ana@zelah8.demo --senha "Demo!2026zelah8" --abrir-os
+
+      - name: Logs em caso de falha
+        if: failure()
+        run: docker compose logs
+
+      - name: Desliga o ambiente
+        if: always()
+        run: docker compose down -v

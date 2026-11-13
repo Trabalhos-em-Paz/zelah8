@@ -142,7 +142,7 @@ form p { margin: 0 0 16px; }
 label { display: block; font-weight: 600; margin-bottom: 4px; }
 
 input[type="text"], input[type="email"], input[type="password"],
-select, textarea {
+input[type="search"], input[type="tel"], input[type="date"], select, textarea {
   width: 100%;
   font: inherit;
   padding: 10px 12px;
@@ -286,6 +286,293 @@ form ul:not(.errorlist) { padding-left: 1.2em; }
 .pilha > * + * { margin-top: 20px; }
 .acoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 
+/* ---------- Painel da coordenação (T11) ---------- */
+.conteudo:has(.tabela-os), .conteudo:has(.filtros) { max-width: 72rem; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 6px 12px; min-height: 40px;
+  border: 1px solid var(--linha); border-radius: 999px;
+  background: var(--superficie); color: var(--tinta); text-decoration: none;
+}
+.chip:hover { border-color: var(--azul); color: var(--tinta); }
+.chip--ativo { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
+.chip__total {
+  font-family: var(--fonte-sinal); font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtros { display: grid; gap: 12px 16px; grid-template-columns: 1fr; }
+.filtros p { margin: 0; }
+@media (min-width: 720px) {
+  .filtros { grid-template-columns: repeat(4, 1fr); }
+  .filtros__busca { grid-column: 1 / -1; }
+  .filtros__acoes { grid-column: 1 / -1; }
+}
+
+.tabela-os { width: 100%; border-collapse: collapse; padding: 0; }
+.tabela-os th, .tabela-os td { text-align: left; padding: 12px 14px; vertical-align: top; }
+.tabela-os thead th {
+  font-size: .85rem; color: var(--tinta-suave); font-weight: 600;
+  border-bottom: 1px solid var(--linha);
+}
+.tabela-os tbody tr + tr td { border-top: 1px solid var(--linha); }
+.tabela-os tbody tr:hover { background: #eef2f6; }
+.tabela-os__resumo { display: block; font-size: .85rem; color: var(--tinta-suave); }
+
+/* No celular, cada OS vira um cartão com rótulos. */
+@media (max-width: 719px) {
+  .tabela-os thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .tabela-os, .tabela-os tbody, .tabela-os tr, .tabela-os td { display: block; }
+  .tabela-os tr { padding: 10px 14px; }
+  .tabela-os tbody tr + tr { border-top: 1px solid var(--linha); }
+  .tabela-os tbody tr + tr td { border-top: 0; }
+  .tabela-os td { padding: 3px 0; display: grid; grid-template-columns: 7.5rem 1fr; gap: 8px; }
+  .tabela-os td::before { content: attr(data-rotulo); color: var(--tinta-suave); font-size: .85rem; }
+  .tabela-os td[data-rotulo="Protocolo"] { display: block; }
+  .tabela-os td[data-rotulo="Protocolo"]::before { content: none; }
+}
+
+.paginacao { justify-content: center; }
+
+/* ---------- Tela da OS: atendimento pela coordenação (T12) ---------- */
+.medio { max-width: 44rem; margin: 0 auto; }
+
+/* Prioridade (RF06): imediata e alta em destaque, média e baixa discretas. */
+.prioridade {
+  display: inline-block;
+  margin-left: 10px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 600;
+  background: #e9edf1;
+  color: var(--tinta);
+  white-space: nowrap;
+}
+.prioridade--IMEDIATA { background: var(--erro); color: #fff; }
+.prioridade--ALTA { background: #f9e0b5; color: #6b3a00; }
+.tabela-os .prioridade { margin-left: 0; }
+.prioridade--BAIXA { background: transparent; border: 1px solid var(--linha); color: var(--tinta-suave); }
+
+.acoes-os { border-left: 4px solid var(--azul); }
+.form-acao { margin: 0; }
+.form-acao--linha { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 12px; }
+.form-acao--linha p { flex: 1 1 12rem; margin-bottom: 12px; }
+.form-acao--linha button { margin-bottom: 12px; }
+.form-acao + .form-acao, .acoes-os details { margin-top: 16px; }
+.form-acao p:last-of-type { margin-bottom: 12px; }
+
+.mais-acoes summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--azul);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.mais-acoes[open] summary { margin-bottom: 8px; }
+
+.botao--secundario {
+  background: var(--superficie);
+  color: var(--azul);
+  border: 1px solid var(--azul);
+}
+.botao--secundario:hover { background: #e7eef8; color: var(--azul-escuro); }
+
+/* ---------- Tela do zelador no celular (T16) ---------- */
+.cartoes-os { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.cartao-os {
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-left: 6px solid var(--sinal);
+  border-radius: var(--raio);
+}
+.cartao-os--AGUARDANDO_MATERIAL { border-left-color: #c46a00; }
+.cartao-os__link {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+.cartao-os__link:hover { background: #eef2f6; color: inherit; }
+.cartao-os__topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cartao-os__apto {
+  font-family: var(--fonte-sinal);
+  font-size: 1.35rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.cartao-os__desc { color: var(--tinta); }
+.cartao-os__quando { color: var(--tinta-suave); font-size: .9rem; }
+.canhoto__rodape { margin: 8px 0 0; font-size: .9rem; }
+
+/* ---------- Check de conclusão e fila offline (T17) ---------- */
+/* Ação principal: grande, verde e na largura toda, para usar com uma mão. */
+.acao-principal { margin: 0; }
+.botao--principal {
+  width: 100%;
+  min-height: 56px;
+  font-size: 1.15rem;
+  background: var(--ok);
+}
+.botao--principal:hover { background: #24643f; }
+button:disabled, .botao--principal:disabled {
+  background: #8a96a3;
+  cursor: default;
+}
+
+/* Aviso de envios guardados no celular, à espera da rede. */
+.aviso-fila {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  border-left: 4px solid #c46a00;
+  background: #fdf1e1;
+  font-weight: 600;
+}
+.form--pendente { opacity: .85; }
+.mensagem--info { border-color: #c46a00; background: #fdf1e1; }
+
+/* ---------- Usabilidade no celular (T18 — RNF01, RNF02) ----------
+   Todo alvo de toque tem pelo menos 44 px de altura (recomendação de
+   acessibilidade das diretrizes da Apple e do WCAG 2.5.5), medido no
+   navegador pelo caso CT-Z07. */
+.marca { display: inline-flex; align-items: center; min-height: 44px; }
+.nav a { display: flex; align-items: center; min-height: 44px; }
+.botao--discreto { min-height: 44px; }
+.link-voltar { display: inline-flex; align-items: center; min-height: 44px; }
+
+@media (max-width: 719px) {
+  /* Na tela do zelador a ação principal fica sempre à vista, presa ao pé da
+     tela, para ser alcançada com o polegar sem rolar a página. */
+  .tela-zelador .acao-principal {
+    position: sticky;
+    bottom: 0;
+    padding: 12px 0;
+    background: linear-gradient(to bottom, rgba(243, 245, 247, 0), var(--papel) 30%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Observações da OS (RF10) ---------- */
+.observacoes { list-style: none; margin: 0 0 16px; padding: 0; }
+.observacoes li { padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.observacoes li:first-child { padding-top: 0; }
+.observacoes__autor { margin: 0 0 2px; font-size: .9rem; }
+.observacoes__texto { margin: 0; overflow-wrap: anywhere; }
+
+/* Ação que encerra a OS sem atendimento (RF11): cor de alerta. */
+.botao--perigo { background: var(--erro); }
+.botao--perigo:hover { background: #8c1d17; }
+
+/* ---------- Restrição financeira (RF13), só na coordenação ---------- */
+.selo {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.selo--alerta { background: #f9e6e4; color: var(--erro); border: 1px solid #e6b8b4; }
+.aviso-restricao { border-left: 4px solid var(--erro); background: #fdf3f2; }
+.filtros__marcar { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.filtros__marcar label { margin: 0; font-weight: 400; }
+.filtros__marcar input { width: 20px; height: 20px; }
+
+/* ---------- Histórico por apartamento (RF14) ---------- */
+.tabela-simples { width: 100%; border-collapse: collapse; }
+.tabela-simples th, .tabela-simples td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--linha); }
+.tabela-simples th { font-size: .85rem; color: var(--tinta-suave); font-weight: 600; }
+.tabela-simples td a { display: inline-flex; align-items: center; min-height: 44px; }
+.linha--reincidente td { background: #fdf3f2; }
+
+/* ---------- Material usado na OS (RF15) ---------- */
+.consumos { list-style: none; margin: 0 0 12px; padding: 0; }
+.consumos li { padding: 6px 0; border-bottom: 1px solid var(--linha); }
+.campo-curto { flex: 0 1 8rem !important; }
+
+/* ---------- Falta de material (RF16) ---------- */
+.aviso-material {
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  border-radius: var(--raio);
+  border-left: 4px solid #c46a00;
+  background: #fdf1e1;
+}
+.aviso-compra { border-left: 4px solid #c46a00; }
+.cartao-os__falta { color: #8a4b00; font-weight: 600; font-size: .9rem; }
+.contador {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--sinal);
+  color: var(--tinta);
+  font-weight: 700;
+  text-align: center;
+}
+.selo--neutro { background: #e9edf1; color: var(--tinta-suave); border: 1px solid var(--linha); }
+
+/* ---------- Relatórios (RF18) ---------- */
+.conteudo:has(.relatorio) { max-width: 72rem; }
+.indicadores { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+.indicador {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  background: var(--superficie);
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+}
+.indicador__valor {
+  font-family: var(--fonte-sinal);
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.indicador__rotulo { color: var(--tinta-suave); font-size: .9rem; }
+
+.grade-relatorio { display: grid; gap: 20px; grid-template-columns: 1fr; }
+@media (min-width: 900px) { .grade-relatorio { grid-template-columns: 1fr 1fr; } }
+.grade-relatorio .painel > * + * { margin-top: 12px; }
+
+/* Barras: série única num só tom, ponta arredondada de 4 px presa à base,
+   2 px de folga entre barras; o número fica escrito ao lado. */
+.barras { width: 100%; border-collapse: separate; border-spacing: 0 2px; }
+.barras thead th { font-size: .8rem; color: var(--tinta-suave); font-weight: 600; text-align: left; padding: 0 8px 4px 0; white-space: nowrap; }
+.barras tbody th { text-align: left; font-weight: 400; padding: 4px 8px 4px 0; white-space: nowrap; width: 1%; }
+.barras__trilho { width: 100%; padding: 4px 8px; }
+.barras__barra {
+  display: block;
+  height: 14px;
+  background: var(--azul);
+  border-radius: 0 4px 4px 0;
+}
+.barras__valor { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; padding: 4px 0; }
+.visualmente-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media print {
+  .topo, .nao-imprimir, .mensagens { display: none !important; }
+  body { background: #fff; }
+  .painel, .indicador { break-inside: avoid; border-color: #999; }
+  .barras__barra { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+/* ---------- Páginas de orientação (T24) ---------- */
+.ajuda ol { padding-left: 1.3em; }
+.ajuda li + li { margin-top: 4px; }
+.cartao-ajuda { display: grid; gap: 4px; color: inherit; text-decoration: none; }
+.cartao-ajuda:hover { border-color: var(--azul); color: inherit; }
+.dados--status { grid-template-columns: max-content 1fr; align-items: baseline; }
+@media (max-width: 479px) { .dados--status { grid-template-columns: 1fr; } .dados--status dd { margin-bottom: 8px; } }

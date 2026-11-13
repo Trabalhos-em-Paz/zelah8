@@ -9,8 +9,11 @@ from django import forms
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import BaseUserCreationForm, UserChangeForm
+from django.urls import reverse
+from django.utils import timezone
 from django.utils.html import format_html
 
+from .maquina_estados import MaquinaEstadosOS
 from .models import Apartamento, HistoricoStatus, Material, MudancaApartamento, OrdemServico, Usuario
 from .servicos import GeradorProtocolo, MoradiaService
 from .validacoes import normalizar_celular
@@ -27,9 +30,25 @@ admin.site.index_title = "Cadastros"
 class ApartamentoAdmin(admin.ModelAdmin):
     list_display = ("__str__", "bloco", "numero", "restricao_financeira", "restricao_atualizada_em")
     list_filter = ("bloco", "restricao_financeira")
+    # RF13: a coordenação marca e retira a restrição direto na lista.
+    list_editable = ("restricao_financeira",)
     search_fields = ("bloco", "numero")
     ordering = ("bloco", "numero")
     readonly_fields = ("restricao_atualizada_em",)
+    actions = ("marcar_restricao", "retirar_restricao")
+
+    @admin.action(description="Marcar restrição financeira nas unidades selecionadas")
+    def marcar_restricao(self, request, queryset):
+        # update() não passa pelo save(): a data é gravada aqui (RF13).
+        total = queryset.filter(restricao_financeira=False).update(
+            restricao_financeira=True, restricao_atualizada_em=timezone.now())
+        self.message_user(request, f"Restrição marcada em {total} unidade(s).")
+
+    @admin.action(description="Retirar a restrição financeira das unidades selecionadas")
+    def retirar_restricao(self, request, queryset):
+        total = queryset.filter(restricao_financeira=True).update(
+            restricao_financeira=False, restricao_atualizada_em=timezone.now())
+        self.message_user(request, f"Restrição retirada de {total} unidade(s).")
 
     def get_search_results(self, request, queryset, search_term):
         """Aceita a busca no formato exibido na tela: "D-201", "d201" ou "D 2"."""
@@ -179,33 +198,65 @@ class HistoricoStatusInline(admin.TabularInline):
 
 @admin.register(OrdemServico)
 class OrdemServicoAdmin(admin.ModelAdmin):
+    """
+    Consulta e correção de dados da OS pelo Admin.
+
+    Correção do DEF-05 (encontrado na T13): antes, o Admin aceitava trocar o
+    status para qualquer valor, sem passar pela máquina de estados e sem
+    preencher a data de conclusão. Agora os campos do fluxo (status, zelador,
+    conclusão e recusa) são somente leitura aqui; categorizar, atribuir,
+    recusar e concluir são feitos na tela da OS, que usa o
+    OrdemServicoService (RF07). Na criação, a OS nasce sempre RECEBIDO.
+    """
+
+    # Campos que só mudam pelo OrdemServicoService (ciclo de status, RF07).
+    CAMPOS_DO_FLUXO = ("status", "zelador", "concluida_em", "motivo_recusa", "orientacao")
+
     list_display = ("protocolo", "apartamento", "categoria", "prioridade", "status", "zelador", "contato_solicitante", "aberta_em")
     list_filter = ("status", "categoria", "prioridade", "apartamento__bloco")
     search_fields = ("protocolo", "descricao", "apartamento__bloco", "apartamento__numero")
     ordering = ("-aberta_em",)
-    readonly_fields = ("protocolo", "aberta_em", "contato_solicitante")
     autocomplete_fields = ("apartamento",)
     inlines = (HistoricoStatusInline,)
+
+    def get_readonly_fields(self, request, obj=None):
+        base = ("protocolo", "aberta_em", "contato_solicitante", "gerenciar")
+        return base + self.CAMPOS_DO_FLUXO if obj else base
+
+    def get_exclude(self, request, obj=None):
+        # Na criação não há status nem zelador para escolher: a OS nasce RECEBIDO.
+        return self.CAMPOS_DO_FLUXO if obj is None else ()
 
     @admin.display(description="Contato do solicitante")
     def contato_solicitante(self, obj):
         return link_whatsapp(obj.solicitante) if obj and obj.solicitante_id else "—"
 
+    @admin.display(description="Atendimento")
+    def gerenciar(self, obj):
+        """Atalho para a tela da OS, onde ficam as ações do ciclo de status."""
+        if not obj or not obj.pk:
+            return "Disponível depois de salvar."
+        return format_html(
+            '<a href="{}">Abrir a OS para categorizar, atribuir, recusar ou concluir</a>',
+            reverse("detalhe_os", args=[obj.protocolo]),
+        )
+
     def save_model(self, request, obj, form, change):
-        """Gera o protocolo na criação e registra no histórico toda mudança de status (RF07)."""
-        status_anterior = None
+        """Na criação, gera o protocolo e grava o primeiro registro do histórico (RF02, RF07)."""
         if change:
-            status_anterior = OrdemServico.objects.get(pk=obj.pk).status
-        else:
-            obj.protocolo = GeradorProtocolo.gerar()
+            # Os campos do fluxo são somente leitura: o status não muda por aqui.
+            super().save_model(request, obj, form, change)
+            return
+        obj.protocolo = GeradorProtocolo.gerar()
+        obj.status = MaquinaEstadosOS.ESTADO_INICIAL
+        obj.zelador = None
         super().save_model(request, obj, form, change)
-        if not change or status_anterior != obj.status:
-            HistoricoStatus.objects.create(
-                ordem_servico=obj,
-                alterado_por=request.user,
-                status_anterior=status_anterior,
-                status_novo=obj.status,
-            )
+        HistoricoStatus.objects.create(
+            ordem_servico=obj,
+            alterado_por=request.user,
+            status_anterior=None,
+            status_novo=obj.status,
+        )
 
 
 @admin.register(MudancaApartamento)

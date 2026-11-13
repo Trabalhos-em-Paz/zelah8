@@ -1,0 +1,32 @@
+{% load zelah8 %}
+{% comment %}
+  Observações da OS (RF10), na tela da OS de qualquer perfil que a enxerga.
+  O texto é exibido com escape automático do Django (sem HTML do usuário).
+  data-offline: na tela do zelador, o envio passa pela fila local (RNF03);
+  nos outros perfis o atributo não tem efeito e o envio é um POST comum.
+{% endcomment %}
+<section class="painel" aria-labelledby="titulo-observacoes">
+  <h2 id="titulo-observacoes">Observações</h2>
+  {% if observacoes %}
+    <ul class="observacoes">
+      {% for obs in observacoes %}
+        <li>
+          <p class="observacoes__autor"><strong>{{ obs.autor.get_short_name }}</strong>
+            <span class="secundario">({{ obs.autor.get_perfil_display|lower }}) · {{ obs.criada_em|date:"d/m/Y H:i" }}</span></p>
+          <p class="observacoes__texto">{{ obs.texto|linebreaksbr }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="secundario">Nenhuma observação ainda.</p>
+  {% endif %}
+
+  <form method="post" action="{% url 'adicionar_observacao' os.protocolo %}" class="form-acao" data-offline>
+    {% csrf_token %}
+    <input type="hidden" name="chave" value="{% nova_chave %}">
+    <input type="hidden" name="proximo" value="{{ request.path }}">
+    <p>{{ form_observacao.texto.label_tag }} {{ form_observacao.texto }}
+      <span class="helptext">{{ form_observacao.texto.help_text }}</span></p>
+    <button type="submit" class="botao--secundario">Adicionar observação</button>
+  </form>
+</section>

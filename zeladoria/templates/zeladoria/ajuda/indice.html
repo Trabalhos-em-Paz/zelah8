@@ -1,0 +1,17 @@
+{% extends "zeladoria/base.html" %}
+{% comment %} Índice das páginas de orientação (T24). Público. {% endcomment %}
+{% block titulo %}Ajuda{% endblock %}
+{% block conteudo %}
+<div class="estreito pilha ajuda">
+  <h1>Como usar o ZelaH8</h1>
+  <p>O ZelaH8 recebe e acompanha as ordens de serviço (OS) da zeladoria do H8: do pedido do morador até o "check" do zelador.</p>
+  <a class="painel cartao-ajuda" href="{% url 'ajuda_morador' %}">
+    <strong>Sou morador</strong>
+    <span class="secundario">Criar a conta, abrir uma OS e acompanhar o atendimento.</span>
+  </a>
+  <a class="painel cartao-ajuda" href="{% url 'ajuda_equipe' %}">
+    <strong>Sou da equipe de zeladoria</strong>
+    <span class="secundario">Zeladores: OS no celular, check sem rede e falta de material. Coordenação: painel, atribuição, relatórios.</span>
+  </a>
+</div>
+{% endblock %}

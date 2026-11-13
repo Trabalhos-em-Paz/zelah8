@@ -8,7 +8,6 @@ Cada classe corresponde a um grupo de casos do Plano de Testes (Lab 05).
 Os IDs CT-Mxx no docstring de cada teste fazem a rastreabilidade
 caso de teste <-> requisito/restrição do DER.
 """
-import unittest
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
@@ -60,7 +59,7 @@ class BaseModelTestCase(TestCase):
             protocolo=protocolo,
             apartamento=self.ap,
             solicitante=self.morador,
-            origem="WEB",
+            origem="MORADOR",
             categoria="ELETRICA",
             prioridade="MEDIA",
             status="RECEBIDO",
@@ -172,19 +171,20 @@ class OrdemServicoTests(BaseModelTestCase):
 
     def test_os_aberta_por_terceiro(self):
         """CT-M12: OS pode ser aberta sem solicitante (terceiro / presencial)."""
-        os_ = self.nova_os(solicitante=None, origem="PRESENCIAL", nome_terceiro="Visitante")
+        os_ = self.nova_os(solicitante=None, origem="TERCEIRO", nome_terceiro="Visitante")
         os_.full_clean()
         self.assertIsNone(os_.solicitante)
 
     def test_descricao_obrigatoria(self):
         """CT-M13: descrição vazia é rejeitada na validação (RF01)."""
         os_ = OrdemServico(
-            protocolo="ZH8-0002", apartamento=self.ap, origem="WEB",
+            protocolo="ZH8-0002", apartamento=self.ap, origem="MORADOR",
             categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
-            descricao="", disponibilidade="manhã",
+            descricao="", disponibilidade="manhã", solicitante=self.morador,
         )
-        with self.assertRaises(ValidationError):
+        with self.assertRaises(ValidationError) as erro:
             os_.full_clean()
+        self.assertIn("descricao", erro.exception.message_dict)
 
     def test_enumeracoes_invalidas_rejeitadas_na_validacao(self):
         """CT-M14: status, categoria, prioridade e origem fora do domínio são rejeitados."""
@@ -197,13 +197,14 @@ class OrdemServicoTests(BaseModelTestCase):
         for campo, valor in campos_invalidos.items():
             with self.subTest(campo=campo):
                 os_ = OrdemServico(
-                    protocolo=f"ZH8-{campo}"[:20], apartamento=self.ap, origem="WEB",
+                    protocolo=f"ZH8-{campo}"[:20], apartamento=self.ap, origem="MORADOR",
                     categoria="ELETRICA", prioridade="MEDIA", status="RECEBIDO",
-                    descricao="d", disponibilidade="manhã",
+                    descricao="d", disponibilidade="manhã", solicitante=self.morador,
                 )
                 setattr(os_, campo, valor)
-                with self.assertRaises(ValidationError):
+                with self.assertRaises(ValidationError) as erro:
                     os_.full_clean()
+                self.assertIn(campo, erro.exception.message_dict)
 
     def test_excluir_zelador_mantem_os(self):
         """CT-M15: excluir o zelador não apaga a OS (SET_NULL)."""
@@ -300,26 +301,51 @@ class ComposicaoTests(BaseModelTestCase):
 class RestricoesBancoTests(BaseModelTestCase):
     """
     O DER (Lab 03) exige CHECK no banco para as enumerações. Os `choices` do
-    Django só validam em full_clean()/formulários; um .save() direto grava
-    qualquer valor. Estes testes documentam o defeito encontrado (DEF-01).
+    Django só validam em full_clean()/formulários; um .save() direto gravava
+    qualquer valor (DEF-01, encontrado na linha de base do Lab 05).
 
-    Correção sugerida: adicionar models.CheckConstraint no Meta de Usuario e
-    OrdemServico e gerar nova migração. Depois disso, remover o
-    @unittest.expectedFailure para que os testes passem a ser exigidos.
+    Corrigido com models.CheckConstraint no Meta de Usuario, OrdemServico e
+    HistoricoStatus (migração 0008). O @unittest.expectedFailure foi
+    removido: CT-M24 e CT-M25 agora são exigidos como os demais casos.
     """
 
-    @unittest.expectedFailure
     def test_banco_rejeita_status_invalido(self):
-        """CT-M24 (DEF-01): o banco deveria rejeitar status fora do domínio."""
+        """CT-M24 (DEF-01): o banco rejeita status fora do domínio."""
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 self.nova_os(status="QUALQUER_COISA")
 
-    @unittest.expectedFailure
     def test_banco_rejeita_perfil_invalido(self):
-        """CT-M25 (DEF-01): o banco deveria rejeitar perfil fora do domínio."""
+        """CT-M25 (DEF-01): o banco rejeita perfil fora do domínio."""
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Usuario.objects.create(
                     nome="X", email="y@h8.ita.br", password="x", perfil="ADMIN"
                 )
+
+    def test_banco_rejeita_categoria_prioridade_origem_e_historico_invalidos(self):
+        """CT-M28 (DEF-01): o banco rejeita categoria, prioridade, origem e status de histórico fora do domínio.
+
+        Passos: gravar com save() direto (sem full_clean) uma OS com cada campo inválido e um histórico com status inválido.
+        Esperado: o PostgreSQL recusa cada gravação com IntegrityError; os valores antigos do DEF-02 (ALVENARIA, URGENTE, WEB) também são recusados.
+        """
+        invalidos = {
+            "categoria": ["JARDINAGEM", "ALVENARIA"],
+            "prioridade": ["ALTISSIMA", "URGENTE"],
+            "origem": ["EMAIL", "WEB"],
+        }
+        for campo, valores in invalidos.items():
+            for valor in valores:
+                with self.subTest(campo=campo, valor=valor):
+                    with self.assertRaises(IntegrityError):
+                        with transaction.atomic():
+                            self.nova_os(protocolo=f"ZH8-{valor}"[:20], **{campo: valor})
+        os_ = self.nova_os()
+        for anterior, novo in ((None, "QUALQUER"), ("QUALQUER", "RECEBIDO")):
+            with self.subTest(status_anterior=anterior, status_novo=novo):
+                with self.assertRaises(IntegrityError):
+                    with transaction.atomic():
+                        HistoricoStatus.objects.create(
+                            ordem_servico=os_, alterado_por=self.coord,
+                            status_anterior=anterior, status_novo=novo,
+                        )

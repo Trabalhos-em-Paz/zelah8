@@ -1,13 +1,29 @@
 {% extends "zeladoria/base.html" %}
+{% comment %}
+  Detalhe da OS (RF02). A mesma página atende os três perfis; a view já
+  filtrou a OS pela PoliticaAcesso, e cada bloco abaixo só aparece para
+  quem pode usá-lo. Dados de contato e ações da coordenação não chegam ao
+  HTML de morador e zelador (RNF05).
+{% endcomment %}
 {% block titulo %}OS {{ os.protocolo }}{% endblock %}
 {% block conteudo %}
-<div class="pilha estreito">
-  {% if user.eh_morador %}<p><a href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
+<div class="pilha {% if user.eh_coordenacao %}medio{% else %}estreito{% endif %}">
+  {% if user.eh_morador %}<p><a class="link-voltar" href="{% url 'minhas_os' %}">Voltar para Minhas OS</a></p>{% endif %}
+  {% if user.eh_coordenacao %}
+    <p class="acoes"><a class="link-voltar" href="{% url 'painel_coordenacao' %}">Voltar ao painel</a>
+      <a class="link-voltar" href="{% url 'admin:zeladoria_ordemservico_change' os.pk %}">Editar no Admin</a></p>
+  {% endif %}
 
   <section class="canhoto" aria-label="Protocolo">
     <p class="canhoto__rotulo">Protocolo da ordem de serviço</p>
     <p class="canhoto__protocolo">{{ os.protocolo }}</p>
     <span class="status status--{{ os.status }}">{{ os.get_status_display }}</span>
+    {% if not user.eh_morador %}
+      <span class="prioridade prioridade--{{ os.prioridade }}">Prioridade {{ os.get_prioridade_display|lower }}</span>
+    {% else %}
+      {# O que o status quer dizer, em linguagem simples (T24, RNF02). #}
+      <p class="secundario canhoto__rodape">{{ descricao_status }} <a href="{% url 'ajuda_morador' %}#status">Entenda os status</a></p>
+    {% endif %}
   </section>
 
   {% if os.status == "RECUSADO" %}
@@ -18,25 +34,51 @@
     </div>
   {% endif %}
 
+  {% if user.eh_coordenacao and os.apartamento.restricao_financeira %}
+    {# RF13: sinalização só para a coordenação (RNF05). #}
+    <div class="painel aviso-restricao" role="note">
+      <h2>Unidade com restrição financeira</h2>
+      <p>O apartamento {{ os.apartamento }} está marcado como inadimplente{% if os.apartamento.restricao_atualizada_em %} desde {{ os.apartamento.restricao_atualizada_em|date:"d/m/Y" }}{% endif %}.
+        Pela regra da zeladoria, o serviço pode ser bloqueado: avalie antes de atribuir.</p>
+    </div>
+  {% endif %}
+
+  {% if user.eh_coordenacao and not os.finalizada %}
+    {% include "zeladoria/_acoes_coordenacao.html" %}
+  {% endif %}
+
   <div class="painel">
     <h2>Solicitação</h2>
     <dl class="dados">
-      <dt>Apartamento</dt><dd>{{ os.apartamento }}</dd>
+      <dt>Apartamento</dt>
+      <dd>{% if user.eh_coordenacao %}<a href="{% url 'historico_apartamento' os.apartamento.bloco os.apartamento.numero %}">{{ os.apartamento }}</a>
+        {% if na_mesma_categoria > 1 %}<span class="selo selo--alerta">{{ na_mesma_categoria }}ª OS de {{ os.get_categoria_display|lower }} em {{ janela_reincidencia }} dias</span>{% endif %}
+        {% else %}{{ os.apartamento }}{% endif %}</dd>
       <dt>Categoria</dt><dd>{{ os.get_categoria_display }}</dd>
       <dt>Aberta em</dt><dd>{{ os.aberta_em|date:"d/m/Y H:i" }}</dd>
       <dt>Disponibilidade</dt><dd>{{ os.disponibilidade }}</dd>
+      {% if user.eh_coordenacao %}
+        <dt>Aberta por</dt>
+        <dd>{% if os.solicitante %}{{ os.solicitante.nome }}{% if os.solicitante.celular %} · <a href="{{ os.solicitante.link_whatsapp }}" target="_blank" rel="noopener">{{ os.solicitante.celular_formatado }}</a>{% endif %}{% else %}{{ os.nome_terceiro|default:"—" }}{% endif %}
+          <span class="secundario">({{ os.get_origem_display|lower }})</span></dd>
+        <dt>Zelador</dt><dd>{{ os.zelador.nome|default:"Sem zelador" }}</dd>
+      {% endif %}
       {% if os.concluida_em %}<dt>Concluída em</dt><dd>{{ os.concluida_em|date:"d/m/Y H:i" }}</dd>{% endif %}
     </dl>
     <h3 style="margin-top:16px">Descrição</h3>
     <p style="white-space:pre-line">{{ os.descricao }}</p>
   </div>
 
+  {% if user.eh_coordenacao %}{% include "zeladoria/_materiais_os.html" %}{% endif %}
+
+  {% include "zeladoria/_observacoes.html" %}
+
   <div class="painel">
     <h2>Andamento</h2>
     {% if historico %}
       <ol class="linha-tempo">
         {% for h in historico %}
-          <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}</span></li>
+          <li><strong>{{ h.status }}</strong><br><span class="secundario">{{ h.quando|date:"d/m/Y H:i" }}{% if h.autor %} · {{ h.autor }}{% endif %}</span></li>
         {% endfor %}
       </ol>
     {% else %}

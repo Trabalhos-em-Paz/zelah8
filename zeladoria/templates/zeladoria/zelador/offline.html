@@ -1,0 +1,25 @@
+{% load static %}<!DOCTYPE html>
+{% comment %}
+  Página de reserva do service worker (T17 — RNF03): aparece quando não há
+  rede e a página pedida nunca foi aberta neste celular. Não usa a base com
+  o nome do usuário porque é guardada no cache uma única vez.
+{% endcomment %}
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1c2733">
+  <title>Sem conexão | ZelaH8</title>
+  <link rel="stylesheet" href="{% static 'zeladoria/css/zelah8.css' %}">
+</head>
+<body>
+  <header class="topo"><div class="topo__barra"><span class="marca">ZelaH8</span></div></header>
+  <main class="conteudo">
+    <div class="estreito painel vazio">
+      <h1>Sem conexão</h1>
+      <p>Esta página ainda não foi aberta neste celular. As OS que você já abriu continuam disponíveis, e os checks feitos sem rede são enviados quando a conexão voltar.</p>
+      <a class="botao" href="{% url 'painel_zelador' %}">Voltar para Minhas OS</a>
+    </div>
+  </main>
+</body>
+</html>
