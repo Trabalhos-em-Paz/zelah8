@@ -1,0 +1,278 @@
+{
+  "commit": "88e8e70",
+  "defeitos": [
+    {
+      "id": "INJ-01",
+      "descricao": "Morador passa a ver as OS de todos (quebra a confidencialidade, RNF05)",
+      "arquivo": "zeladoria/servicos.py",
+      "antes": "return consulta.filter(solicitante=usuario)",
+      "depois": "return consulta",
+      "executados": 187,
+      "totais": {
+        "passou": 180,
+        "falhou": 7
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-X04",
+          "resultado": "falhou",
+          "teste": "FuzzProtocoloTests.test_protocolo_aleatorio_na_url_nunca_quebra",
+          "mensagem": "  File \"/tmp/zelah8_injecao/INJ-01/zeladoria/tests/test_fuzz.py\", line 124, in test_protocolo_alea"
+        },
+        {
+          "ct": "CT-N02",
+          "resultado": "falhou",
+          "teste": "ObservacoesTests.test_validacao_e_acesso",
+          "mensagem": "AssertionError: 302 != 404"
+        },
+        {
+          "ct": "CT-V02",
+          "resultado": "falhou",
+          "teste": "AcompanhamentoOSTests.test_lista_vazia_convida_a_abrir",
+          "mensagem": "AssertionError: False is not true : Couldn't find 'Abrir a primeira OS' in response"
+        },
+        {
+          "ct": "CT-V01",
+          "resultado": "falhou",
+          "teste": "AcompanhamentoOSTests.test_minhas_os_lista_apenas_as_do_morador",
+          "mensagem": "   <OrdemServico: OS H8-QMZ9JY - Recebido>]"
+        },
+        {
+          "ct": "CT-V04",
+          "resultado": "falhou",
+          "teste": "AcompanhamentoOSTests.test_morador_nao_ve_os_de_outro_morador_pela_url",
+          "mensagem": "AssertionError: 200 != 404"
+        },
+        {
+          "ct": "CT-S07",
+          "resultado": "falhou",
+          "teste": "PoliticaAcessoTests.test_morador_ve_apenas_as_proprias",
+          "mensagem": "-  <OrdemServico: OS H8-GBCKXQ - Recebido>]"
+        },
+        {
+          "ct": "CT-T02",
+          "resultado": "falhou",
+          "teste": "OSDeTerceiroTests.test_validacao_e_acesso",
+          "mensagem": "AssertionError: 2 != 0 : Response should not contain 'H8-A6XZEW'"
+        }
+      ]
+    },
+    {
+      "id": "INJ-02",
+      "descricao": "Zelador passa a ver todas as OS, não só as atribuídas (RF08, RNF05)",
+      "arquivo": "zeladoria/servicos.py",
+      "antes": "return consulta.filter(zelador=usuario)",
+      "depois": "return consulta",
+      "executados": 187,
+      "totais": {
+        "passou": 178,
+        "falhou": 9
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-P16",
+          "resultado": "falhou",
+          "teste": "AtribuirTests.test_reatribuir_troca_quem_ve_a_os",
+          "mensagem": "AssertionError: 200 != 404"
+        },
+        {
+          "ct": "CT-C02",
+          "resultado": "falhou",
+          "teste": "ConsumoTests.test_validacao_status_e_permissao",
+          "mensagem": "AssertionError: 302 != 404"
+        },
+        {
+          "ct": "CT-C07",
+          "resultado": "falhou",
+          "teste": "FaltaDeMaterialTests.test_regras_e_permissoes_da_falta",
+          "mensagem": "AssertionError: 302 != 404"
+        },
+        {
+          "ct": "CT-N02",
+          "resultado": "falhou",
+          "teste": "ObservacoesTests.test_validacao_e_acesso",
+          "mensagem": "AssertionError: 302 != 404"
+        },
+        {
+          "ct": "CT-V06",
+          "resultado": "falhou",
+          "teste": "AcompanhamentoOSTests.test_zelador_ve_detalhe_so_das_atribuidas",
+          "mensagem": "AssertionError: 200 != 404"
+        },
+        {
+          "ct": "CT-S08",
+          "resultado": "falhou",
+          "teste": "PoliticaAcessoTests.test_zelador_ve_apenas_as_atribuidas",
+          "mensagem": "? ^"
+        },
+        {
+          "ct": "CT-Z04",
+          "resultado": "falhou",
+          "teste": "CheckConclusaoTests.test_check_em_os_nao_atribuida_e_recusado",
+          "mensagem": "AssertionError: 302 != 404"
+        },
+        {
+          "ct": "CT-Z02",
+          "resultado": "falhou",
+          "teste": "TelaZeladorTests.test_os_de_outro_zelador_pela_url",
+          "mensagem": "AssertionError: 200 != 404"
+        },
+        {
+          "ct": "CT-Z01",
+          "resultado": "falhou",
+          "teste": "TelaZeladorTests.test_zelador_ve_so_as_suas_os",
+          "mensagem": "219"
+        }
+      ]
+    },
+    {
+      "id": "INJ-03",
+      "descricao": "Protocolo volta a usar caracteres ambíguos (0/O, 1/I/L) (RF02)",
+      "arquivo": "zeladoria/servicos.py",
+      "antes": "ALFABETO = \"23456789ABCDEFGHJKMNPQRSTUVWXYZ\"",
+      "depois": "ALFABETO = \"0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ\"",
+      "executados": 187,
+      "totais": {
+        "passou": 184,
+        "falhou": 3
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-X03",
+          "resultado": "falhou",
+          "teste": "FuzzProtocoloTests.test_protocolos_gerados_respeitam_o_formato",
+          "mensagem": "AssertionError: Regex didn't match: '^H8-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$' not found in 'H8-P04BMB'"
+        },
+        {
+          "ct": "CT-S05",
+          "resultado": "falhou",
+          "teste": "AbrirOSServiceTests.test_abre_os_recebida_com_historico",
+          "mensagem": "AssertionError: Regex didn't match: '^H8-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$' not found in 'H8-72LLC0'"
+        },
+        {
+          "ct": "CT-S01",
+          "resultado": "falhou",
+          "teste": "GeradorProtocoloTests.test_formato",
+          "mensagem": "AssertionError: Regex didn't match: '^H8-[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$' not found in 'H8-Z54OVQ'"
+        }
+      ]
+    },
+    {
+      "id": "INJ-04",
+      "descricao": "Máquina de estados aceita Recebido → Concluído sem atendimento (RF07)",
+      "arquivo": "zeladoria/maquina_estados.py",
+      "antes": "S.AGUARDANDO_ANALISE: frozenset({P.COORDENACAO}),",
+      "depois": "S.AGUARDANDO_ANALISE: frozenset({P.COORDENACAO}),\n            S.CONCLUIDO: frozenset({P.COORDENACAO}),",
+      "executados": 187,
+      "totais": {
+        "passou": 184,
+        "falhou": 3
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-E08",
+          "resultado": "falhou",
+          "teste": "TransicoesTests.test_acoes_oferecidas_a_cada_perfil",
+          "mensagem": "+ [StatusOS.AGUARDANDO_ANALISE, StatusOS.RECUSADO]"
+        },
+        {
+          "ct": "CT-E01",
+          "resultado": "falhou",
+          "teste": "TransicoesTests.test_tabela_do_codigo_e_a_da_figura_3",
+          "mensagem": "Diff is 805 characters long. Set self.maxDiff to None to see it."
+        },
+        {
+          "ct": "CT-E02",
+          "resultado": "falhou",
+          "teste": "TransicoesTests.test_transicoes_fora_da_figura_sao_recusadas",
+          "mensagem": "AssertionError: TransicaoInvalida not raised"
+        }
+      ]
+    },
+    {
+      "id": "INJ-05",
+      "descricao": "Celular com DDD inexistente passa a ser aceito (RF17)",
+      "arquivo": "zeladoria/validacoes.py",
+      "antes": "if ddd not in DDDS_VALIDOS or not numero.startswith(\"9\"):",
+      "depois": "if not numero.startswith(\"9\"):",
+      "executados": 187,
+      "totais": {
+        "passou": 186,
+        "erro": 1
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-A36",
+          "resultado": "erro",
+          "teste": "CadastroMoradorTests.test_celular_invalido_e_recusado",
+          "mensagem": "AssertionError: True is not false"
+        }
+      ]
+    },
+    {
+      "id": "INJ-06",
+      "descricao": "Reenvio do check do zelador executa a ação de novo (idempotência, RNF03)",
+      "arquivo": "zeladoria/servicos.py",
+      "antes": "return None, True",
+      "depois": "return funcao(), True",
+      "executados": 187,
+      "totais": {
+        "passou": 183,
+        "falhou": 4
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-C03",
+          "resultado": "falhou",
+          "teste": "ConsumoTests.test_reenvio_pela_fila_conta_uma_vez",
+          "mensagem": "AssertionError: Decimal('6.00') != Decimal('3.00')"
+        },
+        {
+          "ct": "CT-C08",
+          "resultado": "falhou",
+          "teste": "FaltaDeMaterialTests.test_aviso_pela_fila_e_idempotente",
+          "mensagem": "AssertionError: 409 != 200"
+        },
+        {
+          "ct": "CT-N03",
+          "resultado": "falhou",
+          "teste": "ObservacoesTests.test_observacao_do_zelador_pela_fila_e_em_os_concluida",
+          "mensagem": "AssertionError: 2 != 1"
+        },
+        {
+          "ct": "CT-Z05",
+          "resultado": "falhou",
+          "teste": "CheckConclusaoTests.test_reenvio_com_a_mesma_chave_registra_uma_vez",
+          "mensagem": "?       ^ ^"
+        }
+      ]
+    },
+    {
+      "id": "INJ-07",
+      "descricao": "Domínio do e-mail conferido com endswith: aceita x@falsoga.ita.br (cadastro)",
+      "arquivo": "zeladoria/forms.py",
+      "antes": "if dominios and dominio not in dominios:",
+      "depois": "if dominios and not any(dominio.endswith(d) for d in dominios):",
+      "executados": 187,
+      "totais": {
+        "passou": 186,
+        "erro": 1
+      },
+      "detectado": true,
+      "casos_que_falharam": [
+        {
+          "ct": "CT-A25",
+          "resultado": "erro",
+          "teste": "CadastroMoradorTests.test_truques_de_dominio_sao_recusados",
+          "mensagem": "TypeError: 'NoneType' object is not subscriptable"
+        }
+      ]
+    }
+  ]
+}

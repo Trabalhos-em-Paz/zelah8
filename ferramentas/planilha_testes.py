@@ -73,7 +73,7 @@ REQUISITOS = [
 PRIORIDADE_DO_REQUISITO = {r[0]: r[2] for r in REQUISITOS}
 
 # Requisitos dos casos cujo docstring não os cita (casos da linha de base),
-# copiados da tabela da seção 6.1 do Plano de Testes (Lab 05).
+# copiados da versão de trabalho do Plano de Testes (Lab 05).
 REQUISITOS_DO_PLANO = {
     "CT-M01": "DER", "CT-M02": "DER", "CT-M03": "RF13", "CT-M04": "DER", "CT-M05": "DER", "CT-M06": "RF17",
     "CT-M07": "RF17", "CT-M08": "RF17", "CT-M09": "RF17", "CT-M10": "RF01", "CT-M11": "RF02", "CT-M12": "RF12",
@@ -167,13 +167,18 @@ DEFEITOS = [
      "da14226 — palavra-chave \"queim\"", "11/11/2026", "CT-P20"),
 ]
 
-# Execuções anteriores (fontes: Lab 05, seção 10.2, e as rodadas deste trabalho).
+# Execuções anteriores (fontes: Plano de Testes v1.1, seção 9.1, e as rodadas deste trabalho).
 EXECUCOES_ANTERIORES = [
-    {"data": "28/10/2026", "commit": "9b112cf", "escopo": "Linha de base do Lab 05 (feat/apartamentos-h8)",
+    {"data": "04/11/2026", "commit": "fbd0f79", "escopo": "Linha de base do Lab 05, sem o painel da coordenação",
      "ambiente": "Docker: Python 3.10, Django 4.2, PostgreSQL 15", "comando": "manage.py test zeladoria -v 2",
-     "executados": 75, "passou": 73, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 2,
+     "executados": 97, "passou": 95, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 2,
+     "duracao": None, "cobertura": 0.96,
+     "obs": "Fonte: Plano de Testes v1.1 (Lab 05), seção 9.1. Falhas esperadas CT-M24/M25 (DEF-01)."},
+    {"data": "04/11/2026", "commit": "T11 (em revisão)", "escopo": "Lab 05 com o painel da coordenação (T11)",
+     "ambiente": "Docker: Python 3.10, Django 4.2, PostgreSQL 15", "comando": "manage.py test zeladoria -v 2",
+     "executados": 109, "passou": 107, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 2,
      "duracao": None, "cobertura": 0.97,
-     "obs": "Fonte: Plano de Testes (Lab 05), seção 10.2. Falhas esperadas CT-M24/M25 (DEF-01); nove defeitos injetados, todos detectados."},
+     "obs": "Fonte: Plano de Testes v1.1 (Lab 05), seção 9.1. Falhas esperadas CT-M24/M25 (DEF-01)."},
     {"data": "10/11/2026", "commit": "6ff09ce", "escopo": "Início deste trabalho (feat/t11-painel-coordenacao)",
      "ambiente": "Local: Python 3.10.22, Django 4.2.30, PostgreSQL 16.1, Windows 11", "comando": "manage.py test zeladoria",
      "executados": 109, "passou": 107, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 2,
@@ -187,6 +192,11 @@ EXECUCOES_ANTERIORES = [
      "ambiente": "Local: Python 3.10.22, Django 4.2.30, PostgreSQL 16.1, Chrome (Playwright)", "comando": "coverage run manage.py test zeladoria",
      "executados": 179, "passou": 179, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 0,
      "duracao": 35.5, "cobertura": 0.967, "obs": "Inclui os casos de navegador CT-F01, F02, Z06, Z07, Z14 e Z15."},
+    {"data": "11/11/2026", "commit": "f8ff18c", "escopo": "Suíte completa após os incrementos (primeira versão desta planilha)",
+     "ambiente": "Local: Python 3.10.22, Django 4.2.30, PostgreSQL 16.1, Windows 11",
+     "comando": "python manage.py test zeladoria --testrunner zeladoria.tests.registro.ExecutorComRegistro",
+     "executados": 182, "passou": 182, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 0,
+     "duracao": 25.7, "cobertura": 0.967, "obs": "Rodada registrada em docs/testes/resultados.json até a inclusão dos testes fuzz."},
 ]
 
 TECNICA_POR_PREFIXO = {
@@ -207,13 +217,14 @@ TECNICA_POR_PREFIXO = {
     "F": "Caso de uso de ponta a ponta",
     "D": "Teste de configuração e implantação",
     "U": "Teste de usabilidade com usuário real",
+    "X": "Fuzz: entradas aleatórias com semente fixa e verificação de propriedades",
 }
 NOME_DO_PREFIXO = {
     "M": "Models (DER)", "S": "Regras de negócio", "A": "Autenticação e cadastros", "O": "Abertura de OS",
     "V": "Visibilidade e acompanhamento", "L": "Layout e orientação", "P": "Painel e ações da coordenação",
     "E": "Máquina de estados", "Z": "Tela do zelador e fila offline", "N": "Observações", "C": "Materiais",
     "H": "Apartamentos (histórico e restrição)", "T": "OS de terceiro", "R": "Relatórios",
-    "F": "Ponta a ponta", "D": "Implantação", "U": "Usabilidade e aceitação",
+    "F": "Ponta a ponta", "D": "Implantação", "U": "Usabilidade e aceitação", "X": "Fuzz (entradas aleatórias)",
 }
 ORDEM_DOS_PREFIXOS = list(NOME_DO_PREFIXO)
 
@@ -275,7 +286,7 @@ def nivel_do_caso(registro):
     if classe in ("CicloCompletoHttpTests", "VerificarImplantacaoTests"):
         return "Sistema (HTTP)"
     if modulo in ("test_models", "test_servicos", "test_maquina_estados", "test_migracoes") or classe in (
-            "RelatorioServiceTests", "SugestaoDePrioridadeTests"):
+            "RelatorioServiceTests", "SugestaoDePrioridadeTests", "FuzzCelularTests", "FuzzProtocoloTests"):
         return "Unidade"
     return "Integração"
 
@@ -548,7 +559,7 @@ def gerar(resultados, cobertura, saida):
     wsd = p.wb.add_worksheet("Defeitos")
     wsd.write(0, 0, "Relatório de defeitos (Incident Report)", f["titulo"])
     wsd.write(1, 0, "Defeitos encontrados pelos testes, por inspeção ou na revisão das telas. Um defeito só é dado como "
-                    "corrigido quando o caso que o verifica volta a passar (Lab 05, seção 10.2).", f["subtitulo"])
+                    "corrigido quando o caso que o verifica volta a passar (Lab 05, seção 9.2).", f["subtitulo"])
     wsd.set_row(1, 30)
     cols_d = [("ID", 8), ("Título", 30), ("Descrição", 50), ("Severidade", 10), ("Prioridade", 10), ("Detectado por", 22),
               ("Detectado em", 12), ("Status", 11), ("Correção (commit)", 30), ("Corrigido em", 12), ("Verificado por", 20)]
@@ -606,8 +617,8 @@ def gerar(resultados, cobertura, saida):
     # ================================================================= Cobertura
     wsc = p.wb.add_worksheet("Cobertura")
     wsc.write(0, 0, "Cobertura de linhas do pacote zeladoria (coverage.py)", f["titulo"])
-    wsc.write(1, 0, "Sem testes e migrações, como define o Plano de Testes (Lab 05, seção 4). Critério de aprovação: "
-                    "pelo menos 85 % (seção 7.2).", f["subtitulo"])
+    wsc.write(1, 0, "Sem testes e migrações. Critério de aprovação: pelo menos 85 % "
+                    "(Plano de Testes, Lab 05, seções 3.2 e 8).", f["subtitulo"])
     for c, (nome, largura) in enumerate([("Módulo", 52), ("Linhas", 10), ("Não executadas", 14), ("Cobertura", 11)]):
         wsc.write(3, c, nome, f["cab"])
         wsc.set_column(c, c, largura)
@@ -656,7 +667,7 @@ def gerar(resultados, cobertura, saida):
         ("Passou", "O resultado obtido é o esperado."),
         ("Falhou", "O resultado obtido difere do esperado: registrar o defeito (aba Defeitos) e o ID na coluna Defeito."),
         ("Bloqueado", "O caso não pôde ser executado até o fim (erro de ambiente ou de preparação)."),
-        ("Falha esperada", "Falha conhecida e ligada a um defeito aberto; não reprova a suíte (Lab 05, seção 7.2)."),
+        ("Falha esperada", "Falha conhecida e ligada a um defeito aberto; não reprova a suíte (Lab 05, seção 8)."),
         ("Não executado", "Ainda não executado nesta rodada (casos manuais ou da integração contínua)."),
     ])
     bloco("O que a equipe preenche", [
@@ -812,7 +823,7 @@ def gerar(resultados, cobertura, saida):
         r += 1
     r += 1
 
-    wsr.merge_range(r, 0, r, 4, "Critérios de saída do Incremento 1 (Lab 05, seção 7.3) e de aprovação (7.2)", f["secao"])
+    wsr.merge_range(r, 0, r, 4, "Critérios de saída do Incremento 1 e de aprovação (Lab 05, seção 8)", f["secao"])
     r += 1
     for c, nome in enumerate(["Critério", "Atendido?", "", "", "Como é calculado"]):
         if c in (2, 3):
