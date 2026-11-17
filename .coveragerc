@@ -1,5 +1,5 @@
 # Cobertura de linhas do pacote zeladoria, sem testes e migrações
-# (critério do Plano de Testes, Lab 05, seção 7.2: mínimo de 85 %).
+# (critério do Plano de Testes, Lab 05, seção 8: mínimo de 85 %).
 [run]
 source = zeladoria
 omit =

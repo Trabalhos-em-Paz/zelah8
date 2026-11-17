@@ -192,6 +192,11 @@ EXECUCOES_ANTERIORES = [
      "ambiente": "Local: Python 3.10.22, Django 4.2.30, PostgreSQL 16.1, Chrome (Playwright)", "comando": "coverage run manage.py test zeladoria",
      "executados": 179, "passou": 179, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 0,
      "duracao": 35.5, "cobertura": 0.967, "obs": "Inclui os casos de navegador CT-F01, F02, Z06, Z07, Z14 e Z15."},
+    {"data": "11/11/2026", "commit": "f8ff18c", "escopo": "Suíte completa após os incrementos (primeira versão desta planilha)",
+     "ambiente": "Local: Python 3.10.22, Django 4.2.30, PostgreSQL 16.1, Windows 11",
+     "comando": "python manage.py test zeladoria --testrunner zeladoria.tests.registro.ExecutorComRegistro",
+     "executados": 182, "passou": 182, "falhou": 0, "erro": 0, "pulado": 0, "falha_esperada": 0,
+     "duracao": 25.7, "cobertura": 0.967, "obs": "Rodada registrada em docs/testes/resultados.json até a inclusão dos testes fuzz."},
 ]
 
 TECNICA_POR_PREFIXO = {
@@ -212,13 +217,14 @@ TECNICA_POR_PREFIXO = {
     "F": "Caso de uso de ponta a ponta",
     "D": "Teste de configuração e implantação",
     "U": "Teste de usabilidade com usuário real",
+    "X": "Fuzz: entradas aleatórias com semente fixa e verificação de propriedades",
 }
 NOME_DO_PREFIXO = {
     "M": "Models (DER)", "S": "Regras de negócio", "A": "Autenticação e cadastros", "O": "Abertura de OS",
     "V": "Visibilidade e acompanhamento", "L": "Layout e orientação", "P": "Painel e ações da coordenação",
     "E": "Máquina de estados", "Z": "Tela do zelador e fila offline", "N": "Observações", "C": "Materiais",
     "H": "Apartamentos (histórico e restrição)", "T": "OS de terceiro", "R": "Relatórios",
-    "F": "Ponta a ponta", "D": "Implantação", "U": "Usabilidade e aceitação",
+    "F": "Ponta a ponta", "D": "Implantação", "U": "Usabilidade e aceitação", "X": "Fuzz (entradas aleatórias)",
 }
 ORDEM_DOS_PREFIXOS = list(NOME_DO_PREFIXO)
 
@@ -280,7 +286,7 @@ def nivel_do_caso(registro):
     if classe in ("CicloCompletoHttpTests", "VerificarImplantacaoTests"):
         return "Sistema (HTTP)"
     if modulo in ("test_models", "test_servicos", "test_maquina_estados", "test_migracoes") or classe in (
-            "RelatorioServiceTests", "SugestaoDePrioridadeTests"):
+            "RelatorioServiceTests", "SugestaoDePrioridadeTests", "FuzzCelularTests", "FuzzProtocoloTests"):
         return "Unidade"
     return "Integração"
 
